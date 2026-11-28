@@ -1,26 +1,15 @@
-local util = require("openmw.util")
-local core = require("openmw.core")
+local core = require('openmw.core')
+local testing = require('testing_util')
+local util = require('openmw.util')
 
--- pure-lua math
+-- Lua micro-benchmarks: every test times its calls with the real time clock, prints the duration and checks the result,
+-- so a broken benchmark fails instead of printing a meaningless time.
 
-local this = {}
+local CALLS = 1000000
+local SEARCHES = 1000
 
-function this.remap(value, lowIn, highIn, lowOut, highOut)
+local function luaRemap(value, lowIn, highIn, lowOut, highOut)
     return lowOut + (value - lowIn) * (highOut - lowOut) / (highIn - lowIn)
-end
-
--- benchmarks
-
-local function cppRemap()
-    return util.remap(math.random(), 0, 1, 0, 100)
-end
-
-local function luaRemap()
-    return this.remap(math.random(), 0, 1, 0, 100)
-end
-
-local function luaRandom()
-    return math.random()
 end
 
 local function goldenSectionSearch(a, b, iterations, f)
@@ -57,43 +46,44 @@ local function goldenSectionSearch(a, b, iterations, f)
     return (a + b) / 2
 end
 
-local function luaGoldenSectionSearch()
-    local a = math.random()
-    local function polynomial(x)
-        return (((x - 14) * x + 60) * x - 70) * x + a
-    end
-    return goldenSectionSearch(0, 2, 1000, polynomial)
-end
-
-local function timeit(f, n)
-    local s = core.getRealTime()
+-- Calls f n times, prints the duration and returns the sum of the results.
+local function timeit(name, f, n)
+    local start = core.getRealTime()
     local result = 0
-    for _ = 1, n or 1 do
+    for _ = 1, n do
         result = result + f()
     end
-    local e = core.getRealTime()
-    return e - s, result
+    print(string.format('bench_lua %s calls=%d seconds=%.8f', name, n, core.getRealTime() - start))
+    return result
 end
 
-local frame = 0
+testing.registerLocalTest('util.remap called from Lua should map into the output range', function()
+    local sum = timeit('cppRemap', function() return util.remap(math.random(), 0, 1, 0, 100) end, CALLS)
+    testing.expectEqualWithDelta(sum / CALLS, 50, 1)
+end)
 
-local function onUpdate()
-    frame = frame + 1
-    if frame < 50 or 60 <= frame then
-        return
-    end
-    local omwRemapDuration, omwRemapResult = timeit(cppRemap, 1000000)
-    local luaRemapDuration, luaRemapResult = timeit(luaRemap, 1000000)
-    local luaRandomDuration, luaRandomResult = timeit(luaRandom, 1000000)
-    local luaGoldenSectionSearchDuration, luaGoldenSectionSearchResult = timeit(luaGoldenSectionSearch, 1000)
-    print(string.format("cppRemap %.8f %f", omwRemapDuration, omwRemapResult))
-    print(string.format("luaRemap %.8f %f", luaRemapDuration, luaRemapResult))
-    print(string.format("luaRandom %.8f %f", luaRandomDuration, luaRandomResult))
-    print(string.format("luaGoldenSectionSearch %.8f %f", luaGoldenSectionSearchDuration, luaGoldenSectionSearchResult))
-end
+testing.registerLocalTest('remap written in Lua should map into the output range', function()
+    local sum = timeit('luaRemap', function() return luaRemap(math.random(), 0, 1, 0, 100) end, CALLS)
+    testing.expectEqualWithDelta(sum / CALLS, 50, 1)
+end)
+
+testing.registerLocalTest('math.random should return values in the unit interval', function()
+    local sum = timeit('luaRandom', math.random, CALLS)
+    testing.expectEqualWithDelta(sum / CALLS, 0.5, 0.01)
+end)
+
+testing.registerLocalTest('golden section search in Lua should find the minimum of a quartic', function()
+    -- (((x - 14) x + 60) x - 70) x + a has its minimum on [0, 2] at x = 0.78088 for every a.
+    local sum = timeit('luaGoldenSectionSearch', function()
+        local a = math.random()
+        return goldenSectionSearch(0, 2, 1000, function(x) return (((x - 14) * x + 60) * x - 70) * x + a end)
+    end, SEARCHES)
+    testing.expectEqualWithDelta(sum / SEARCHES, 0.78088, 1e-4)
+end)
 
 return {
     engineHandlers = {
-        onUpdate = onUpdate,
-    }
+        onFrame = testing.updateLocal,
+    },
+    eventHandlers = testing.localEventHandlers,
 }
