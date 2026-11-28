@@ -16,7 +16,7 @@ Everything the benchmark needs is in this directory:
 - the test suite: `openmw.cfg` and `settings.cfg`, the mod in `data` (the only directory in the VFS), and
   `make_content.py`, which generates its content file.
 
-`ruff.toml` lints the scripts for Python 3.10, the oldest version they support.
+The scripts support Python 3.10 and newer.
 
 Besides these, the runner needs an OpenMW source checkout for `scripts/integration_tests.py` and the `testing_util` Lua
 module: the current directory, or the one given with `--openmw`. Any recent commit works, it doesn't have to be one of
