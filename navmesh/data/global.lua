@@ -1,14 +1,19 @@
+local testing = require('testing_util')
 local world = require('openmw.world')
 
-local pillow = nil
+-- Marks a random point found by the player script, to see where the points land.
+local function placePillow(position)
+    world.createObject('misc_uni_pillow_01', 1):teleport(world.players[1].cell, position)
+end
 
-local function onFindRandomPointAroundCircle(position)
-    pillow = world.createObject('misc_uni_pillow_01', 1)
-    pillow:teleport('', position)
+local eventHandlers = { placePillow = placePillow }
+for name, handler in pairs(testing.globalEventHandlers) do
+    eventHandlers[name] = handler
 end
 
 return {
-    eventHandlers = {
-        findRandomPointAroundCircle = onFindRandomPointAroundCircle,
+    engineHandlers = {
+        onUpdate = testing.updateGlobal,
     },
+    eventHandlers = eventHandlers,
 }
