@@ -1,4 +1,5 @@
-target-version = "py314"
+# The scripts run on other machines and in CI, with older Pythons.
+target-version = "py310"
 # The scripts were written with lines up to about 120 characters and single quotes; keep that.
 line-length = 120
 

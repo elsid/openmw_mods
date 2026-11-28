@@ -1,3 +1,0 @@
-extend = "../ruff.toml"
-# The benchmark also runs on other machines and in CI, with older Pythons.
-target-version = "py310"
