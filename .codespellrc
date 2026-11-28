@@ -1,0 +1,4 @@
+[codespell]
+# statics are OpenMW static objects.
+ignore-words-list = statics
+skip = .git,LICENSE
