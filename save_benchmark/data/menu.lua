@@ -115,10 +115,57 @@ local function registerReloadTest(size)
     end)
 end
 
+-- Saves started this many seconds after the previous one returned, 0 meaning the next frame, as a player saving again
+-- and again does. A save may start while the previous one is still written.
+local REPEAT_INTERVALS = { 0, 0.1, 0.25, 0.5, 1 }
+local REPEATED_SAVES = 10
+
+-- Not named "save benchmark", so the default filter of the runner leaves it out.
+local function registerRepeatedTest(size)
+    testing.registerMenuTest('repeated saves ' .. size, function()
+        menu.newGame({ bypass = true })
+        coroutine.yield()
+        testing.runGlobalTest('generate ' .. size)
+        waitFrames(10)
+        local slot
+        for _, interval in ipairs(REPEAT_INTERVALS) do
+            local label = string.format('%s every %d ms', size, math.floor(interval * 1000 + 0.5))
+            local description = 'save benchmark ' .. label
+            slot = description:gsub(' ', '_') .. '.omwsave'
+            -- Leave the last write of the previous interval and the disk's writeback time to finish.
+            waitSeconds(2 + 0.05 * tonumber(size:match('^(%d+)')))
+            -- The first save creates the file and pays one-time costs, the report skips it.
+            for index = 0, REPEATED_SAVES do
+                local start = core.getRealTime()
+                menu.saveGame(description, slot)
+                local finish = core.getRealTime()
+                print(
+                    string.format(
+                        'SAVE_BENCHMARK save size=%s index=%d start=%.6f end=%.6f',
+                        label,
+                        index,
+                        start,
+                        finish
+                    )
+                )
+                if interval == 0 then
+                    coroutine.yield()
+                else
+                    waitSeconds(interval)
+                end
+            end
+        end
+        menu.loadGame(menu.getCurrentSaveDir(), slot)
+        waitFrames(5)
+        testing.runGlobalTest('verify ' .. size)
+    end)
+end
+
 for _, size in ipairs({ '1 MiB', '4 MiB', '16 MiB', '64 MiB' }) do
     registerSaveTest(size, false)
     registerSaveTest(size, true)
     registerReloadTest(size)
+    registerRepeatedTest(size)
 end
 
 return {

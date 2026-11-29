@@ -4,7 +4,9 @@ Generates a game state on [example-suite](https://gitlab.com/OpenMW/example-suit
 reports how long each save blocks the main thread, split into phases. No Morrowind data is needed. Tests
 `save benchmark 1 MiB`, `4 MiB`, `16 MiB` and `64 MiB` produce saves of about those sizes and save the same state every
 time; `save benchmark <size> changing` move one object in a different 7 % of the generated cells before every save, and
-`save benchmark <size> reloading` save, load, change those cells, save and load again. Test filters (`--filter`) are Lua
+`save benchmark <size> reloading` save, load, change those cells, save and load again. `repeated saves <size>` saves 10
+times 0, 100, 250, 500 and 1000 ms after the previous save returned, to show how long a save waits for the previous
+one; the default filter leaves it out, select it with `--filter "^repeated saves "`. Test filters (`--filter`) are Lua
 patterns: `%` escapes, and there are no groups or alternatives.
 
 Everything the benchmark needs is in this directory:
