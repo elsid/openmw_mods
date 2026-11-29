@@ -25,8 +25,8 @@ SAVE = re.compile(r'SAVE_BENCHMARK save size=(.+?) index=(\d+) start=([\d.]+) en
 WRITTEN = re.compile(r"'save benchmark (.+?)' is written to the file in ([\d.]+) ?ms")
 # The engine's summary line of a save; binaries that do not log it leave the outcomes table empty.
 SAVED = re.compile(
-    r"'save benchmark (.+?)' is saved in [\d.]+ms: Lua onSave ([\d.]+)ms, waiting for the previous save ([\d.]+)ms, "
-    r'waiting for the writer ([\d.]+)ms(?:, main thread CPU user ([\d.]+)ms, system ([\d.]+)ms, '
+    r"'save benchmark (.+?)' is saved in [\d.]+ms: (?:Lua onSave ([\d.]+)ms, )?waiting for the previous save ([\d.]+)ms"
+    r'(?:, waiting for the writer ([\d.]+)ms)?(?:, main thread CPU user ([\d.]+)ms, system ([\d.]+)ms, '
     r'RSS at the request ([\d.]+)MiB)?'
 )
 COMPLETE = re.compile(r'complete ([\d.]+)ms after the request(?:, peak RSS since the request ([\d.]+)MiB)?')
@@ -160,9 +160,11 @@ def read_log(path, skip):
             sizes[match.group(1)]['saves'].append(save)
             last_save = save
         elif (match := SAVED.search(line)) is not None:
-            saved = {'lua_on_save_ms': float(match.group(2))}
-            saved['previous_save_wait_ms'] = float(match.group(3))
-            saved['writer_wait_ms'] = float(match.group(4))
+            saved = {'previous_save_wait_ms': float(match.group(3))}
+            if match.group(2) is not None:
+                saved['lua_on_save_ms'] = float(match.group(2))
+            if match.group(4) is not None:
+                saved['writer_wait_ms'] = float(match.group(4))
             if match.group(5) is not None:
                 saved['cpu_user_ms'] = float(match.group(5))
                 saved['cpu_system_ms'] = float(match.group(6))
@@ -324,8 +326,7 @@ def read_run(label, workdir, skip):
 
 
 def size_order(name):
-    match = re.match(r'([\d.]+)', name)
-    return float(match.group(1)) if match else 0.0
+    return tuple(float(number) for number in re.findall(r'\d+(?:\.\d+)?', name))
 
 
 def build_report(runs):
