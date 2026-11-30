@@ -6,7 +6,10 @@ reports how long each save blocks the main thread, split into phases. No Morrowi
 time; `save benchmark <size> changing` move one object in a different 7 % of the generated cells before every save, and
 `save benchmark <size> reloading` save, load, change those cells, save and load again. `repeated saves <size>` saves 10
 times 0, 100, 250, 500 and 1000 ms after the previous save returned, to show how long a save waits for the previous
-one; the default filter leaves it out, select it with `--filter "^repeated saves "`. Test filters (`--filter`) are Lua
+one; the default filter leaves it out, select it with `--filter "^repeated saves "`. `async save benchmark <size>` is
+`save benchmark <size>` with the file written in the background (`menu.saveGame` with `mode = menu.SAVE_MODE.Async`), so
+the report shows the time until the file is complete next to the blocked time; a build without save modes saves as in
+the sync test. The default filter leaves these out too, select them with `--filter "^async save benchmark "`. Test filters (`--filter`) are Lua
 patterns: `%` escapes, and there are no groups or alternatives.
 
 Everything the benchmark needs is in this directory:

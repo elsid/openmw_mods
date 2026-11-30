@@ -46,10 +46,10 @@ local function medianInterval(times)
     return (intervals[middle] + intervals[middle + 1]) / 2
 end
 
-local function timedSave(size, index, description, slot)
+local function timedSave(size, index, description, slot, options)
     local before = frameTimes(FRAMES_BEFORE)
     local start = core.getRealTime()
-    menu.saveGame(description, slot)
+    menu.saveGame(description, slot, options)
     local finish = core.getRealTime()
     print(string.format('SAVE_BENCHMARK save size=%s index=%d start=%.6f end=%.6f', size, index, start, finish))
     local after = frameTimes(2)
@@ -65,12 +65,16 @@ local function timedSave(size, index, description, slot)
     )
 end
 
--- With changing, a part of the cells changes before every save; without, every save saves the same state.
-local function registerSaveTest(size, changing)
+-- With changing, a part of the cells changes before every save; without, every save saves the same state. With async,
+-- the file is written in the background (menu.SAVE_MODE.Async); a build without save modes writes it before saveGame
+-- returns. The async tests are not named "save benchmark", so the default filter of the runner leaves them out.
+local function registerSaveTest(size, changing, async)
     -- The label tells the tests apart in the log, the report and the save file name. Test filters are Lua patterns, so
     -- it has no magic characters.
-    local label = size .. (changing and ' changing' or '')
-    testing.registerMenuTest('save benchmark ' .. label, function()
+    local label = size .. (changing and ' changing' or '') .. (async and ' async' or '')
+    local options = async and { mode = menu.SAVE_MODE and menu.SAVE_MODE.Async } or nil
+    local name = (async and 'async ' or '') .. 'save benchmark ' .. size .. (changing and ' changing' or '')
+    testing.registerMenuTest(name, function()
         menu.newGame({ bypass = true })
         coroutine.yield()
         testing.runGlobalTest('generate ' .. size)
@@ -84,7 +88,7 @@ local function registerSaveTest(size, changing)
             if changing then
                 testing.runGlobalTest('change ' .. size)
             end
-            timedSave(label, index, description, slot)
+            timedSave(label, index, description, slot, options)
             waitSeconds(spacing)
         end
         menu.loadGame(menu.getCurrentSaveDir(), slot)
@@ -162,8 +166,9 @@ local function registerRepeatedTest(size)
 end
 
 for _, size in ipairs({ '1 MiB', '4 MiB', '16 MiB', '64 MiB' }) do
-    registerSaveTest(size, false)
-    registerSaveTest(size, true)
+    registerSaveTest(size, false, false)
+    registerSaveTest(size, true, false)
+    registerSaveTest(size, false, true)
     registerReloadTest(size)
     registerRepeatedTest(size)
 end
