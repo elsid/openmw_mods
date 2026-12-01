@@ -31,29 +31,34 @@ the measured ones. It works the same on Windows and Linux. On a Linux machine wi
 ## Running
 
 1. Install Python 3.10 or newer and Git with Git LFS, then `pip install click termtables`.
-2. Build `openmw` from every commit to compare, in the same configuration (`Release` or `RelWithDebInfo`), each
-   installed into its own directory. A binary is the directory with the `openmw` executable and its `resources`.
-3. Keep the machine quiet while it runs: other programs closed, the same power and CPU frequency settings for every
-   run, the output directory on a local disk that is not synced. The game windows open, play and close by themselves.
-4. In the root of an OpenMW checkout, run, for example the 16 and 64 MiB tests of three builds:
+2. Build `openmw` from every commit to compare, each installed into its own directory with its `resources`.
+3. In the root of an OpenMW checkout, run:
 
    ```
-   python <this directory>/run_save_benchmark.py --binary base=<base build> --binary fixes=<fixes build> --binary writer=<writer build> --filter "^save benchmark [16][64] MiB$"
+   python <this directory>/run_save_benchmark.py --binary base=<base build> --binary change=<change build>
    ```
 
-   The first run clones example-suite into `example-suite`, about 170 MB. Every binary runs twice, in the given order
-   and then reversed. Three binaries with these two tests take about 20 minutes. Your own OpenMW configuration and
-   saves are not touched.
-5. The results are printed as tables and saved to `save_benchmark_output/report.json`. When a run fails, its logs are
-   the `save_benchmark_output/<label>_<round>/save.*.log` files.
+   The first binary is the baseline. The first run clones example-suite into `example-suite`. The results are printed
+   and saved to `save_benchmark_output/report.json`, the logs of every run are in
+   `save_benchmark_output/<label>_<round>/`.
 
 `--setting CATEGORY:NAME=VALUE` adds a setting to the suite's `settings.cfg` for every binary, for example
 `--setting 'Saves:verify unchanged cells=true'`.
 
-Instead of local builds, `--binary label=PROJECT@COMMIT` downloads the package a CI job built for that commit, by
-default the Linux one. For the Windows package add `--job Windows_Ninja_RelWithDebInfo_GroupOne
---package "OpenMW_MSVC2022_64_group-one_RelWithDebInfo_<branch>.zip"`, with `/` in the branch name replaced by `_`;
-that job only runs when it is started in the pipeline.
+Instead of local builds, `--binary label=PROJECT@COMMIT` downloads the package a CI job built for that commit.
+`--job` selects the job and `--package` the package files in its artifacts; `--help` shows the defaults. On Linux:
+
+```
+python <this directory>/run_save_benchmark.py --binary base=OpenMW/openmw@<base commit> --binary change=<user>/openmw@<change commit>
+```
+
+On Windows, with the packages of the Windows job, which runs only when it is started in the pipeline. The package name
+ends with the branch name, so the glob covers binaries from different branches; it also matches the archive with the
+debug symbols, which is extracted next to the package:
+
+```
+python <this directory>/run_save_benchmark.py --job Windows_Ninja_RelWithDebInfo_GroupOne --package "OpenMW_MSVC2022_64_group-one_RelWithDebInfo_*.zip" --binary base=OpenMW/openmw@<base commit> --binary change=<user>/openmw@<change commit>
+```
 
 With [uv](https://docs.astral.sh/uv/), `uv run --script run_save_benchmark.py ...` installs the packages itself.
 
