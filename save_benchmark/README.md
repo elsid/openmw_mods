@@ -28,36 +28,30 @@ module: the current directory, or the one given with `--openmw`. Any recent comm
 the measured ones. It works the same on Windows and Linux. On a Linux machine without a display, run it under
 `xvfb-run`.
 
-## Windows
+## Running
 
-1. Install Python 3.10 or newer and Git for Windows (it includes Git LFS), then `pip install click termtables`.
-2. Build `openmw` from every commit to compare, in the same configuration (`RelWithDebInfo` or `Release`), each
-   installed into its own directory. A binary is the directory with `openmw.exe` and its `resources`.
-3. Prepare the machine: plugged in, Windows power mode on best performance, other programs closed. Keep the output
-   directory out of OneDrive-synced folders. Do not use the computer while it runs: the game windows open, play and
-   close by themselves.
+1. Install Python 3.10 or newer and Git with Git LFS, then `pip install click termtables`.
+2. Build `openmw` from every commit to compare, in the same configuration (`Release` or `RelWithDebInfo`), each
+   installed into its own directory. A binary is the directory with the `openmw` executable and its `resources`.
+3. Keep the machine quiet while it runs: other programs closed, the same power and CPU frequency settings for every
+   run, the output directory on a local disk that is not synced. The game windows open, play and close by themselves.
 4. In the root of an OpenMW checkout, run, for example the 16 and 64 MiB tests of three builds:
 
    ```
-   python <this directory>\run_save_benchmark.py ^
-       --binary base=C:\openmw\base ^
-       --binary fixes=C:\openmw\fixes ^
-       --binary writer=C:\openmw\writer ^
-       --filter "^save benchmark [16][64] MiB$"
+   python <this directory>/run_save_benchmark.py --binary base=<base build> --binary fixes=<fixes build> --binary writer=<writer build> --filter "^save benchmark [16][64] MiB$"
    ```
 
-   (`^` continues a line in `cmd`; in PowerShell use a backtick or put it on one line.) The first run clones
-   example-suite into `example-suite`, about 170 MB. Every binary runs twice, in the given order and then reversed.
-   Three binaries with these two tests take about 20 minutes. Your own OpenMW configuration and saves are not touched.
-5. Send the printed tables and `save_benchmark_output\report.json`. If a run failed, also the
-   `save_benchmark_output\<label>_<round>\save.*.log` files.
+   The first run clones example-suite into `example-suite`, about 170 MB. Every binary runs twice, in the given order
+   and then reversed. Three binaries with these two tests take about 20 minutes. Your own OpenMW configuration and
+   saves are not touched.
+5. The results are printed as tables and saved to `save_benchmark_output/report.json`. When a run fails, its logs are
+   the `save_benchmark_output/<label>_<round>/save.*.log` files.
 
 `--setting CATEGORY:NAME=VALUE` adds a setting to the suite's `settings.cfg` for every binary, for example
 `--setting 'Saves:verify unchanged cells=true'`.
 
 Instead of local builds, `--binary label=PROJECT@COMMIT` downloads the package a CI job built for that commit, by
-default
-the Linux one. For the Windows package add `--job Windows_Ninja_RelWithDebInfo_GroupOne
+default the Linux one. For the Windows package add `--job Windows_Ninja_RelWithDebInfo_GroupOne
 --package "OpenMW_MSVC2022_64_group-one_RelWithDebInfo_<branch>.zip"`, with `/` in the branch name replaced by `_`;
 that job only runs when it is started in the pipeline.
 
