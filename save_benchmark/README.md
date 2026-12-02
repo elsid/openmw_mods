@@ -42,16 +42,20 @@ the measured ones. It works the same on Windows and Linux. On a Linux machine wi
    and saved to `save_benchmark_output/report.json`, the logs of every run are in
    `save_benchmark_output/<label>_<round>/`.
 
+The defaults give a quick, rough comparison: one run per binary, 10 frames recorded before each save and pauses that
+only let a background write finish. For a precise one, `--rounds 2` (or more) makes the report give the error of every
+difference, and on a slow disk `--pause 0.5 0.03 --repeat_pause 2 0.05` leave its writeback time to finish.
+
 `--setting CATEGORY:NAME=VALUE` adds a setting to the suite's `settings.cfg` for every binary, for example
 `--setting 'Saves:verify unchanged cells=true'`.
 
 `--saves SIZE=COUNT`, `--repeated_saves`, `--frames_before`, `--pause`, `--repeat_pause` and `--batch` change the
 parameters of the tests: the timed saves per test, the timed saves per interval of `repeated saves`, the frames recorded
-before each save, the pauses after a save and before an interval of `repeated saves` (sized for a disk's writeback; on
-tmpfs only the previous background write has to finish) and the objects the generator handles per frame. `run_save_benchmark.py` writes them into `save_benchmark_config.lua` in a data
-directory, which the scripts read as `testing_util` reads the `test_config.lua` of `integration_tests.py`. The default
-of 3000 objects per frame leaves a margin: from about 3900 the generator exceeds the Lua memory limit of 256 MiB that
-`integration_tests.py` sets.
+before each save, the pauses after a save and before an interval of `repeated saves` and the objects the generator
+handles per frame. `run_save_benchmark.py` writes them into `save_benchmark_config.lua` in a data directory, which the
+scripts read as `testing_util` reads the `test_config.lua` of `integration_tests.py`. The default of 3000 objects per
+frame leaves a margin: from about 3900 the generator exceeds the Lua memory limit of 256 MiB that `integration_tests.py`
+sets.
 
 Instead of local builds, `--binary label=PROJECT@COMMIT` downloads the package a CI job built for that commit.
 `--job` selects the job and `--package` the package files in its artifacts; `--help` shows the defaults. On Linux:
@@ -86,7 +90,8 @@ those is noise.
 
 Binaries that log the parts of a save also get an outcomes table:
 
-- `frame_added_ms`: how much longer the saving frame is than the median of the frames before the save (60 unless `--frames_before` says otherwise);
+- `frame_added_ms`: how much longer the saving frame is than the median of the frames before the save (10 unless
+  `--frames_before` says otherwise);
 - `engine_added_ms`: the same without the time in Lua `onSave` handlers (`lua_on_save_ms`), which mods decide;
 - `next_frame_added_ms`: the same for the frame after the save;
 - `previous_save_wait_ms`, `writer_wait_ms`: the main thread waiting for an earlier save and for the writer thread;
