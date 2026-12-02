@@ -184,8 +184,10 @@ def make_suite(output, settings):
 @click.option(
     '--rounds',
     type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
     envvar='SAVE_BENCHMARK_ROUNDS',
-    help='[default: 2 with several binaries, else 1]',
+    help='Runs of every binary. The report gives the error of a difference only with two or more.',
 )
 @click.option(
     '--filter',
@@ -262,7 +264,7 @@ def make_suite(output, settings):
 @click.option(
     '--frames_before',
     type=click.IntRange(min=2),
-    help='Frames recorded before every timed save, the median of their intervals is the ordinary frame. [default: 60]',
+    help='Frames recorded before every timed save, the median of their intervals is the ordinary frame. [default: 10]',
 )
 @click.option(
     '--pause',
@@ -270,14 +272,15 @@ def make_suite(output, settings):
     default=None,
     metavar='SECONDS PER_MIB',
     help='Pause after every save of the save benchmark tests, SECONDS plus PER_MIB per MiB of the test size, for the '
-    'previous write and the disk writeback to finish. [default: 0.5 0.03]',
+    'previous write to finish. A slow disk needs more for its writeback, e.g. 0.5 0.03. [default: 0.1 0.005]',
 )
 @click.option(
     '--repeat_pause',
     type=(click.FloatRange(min=0), click.FloatRange(min=0)),
     default=None,
     metavar='SECONDS PER_MIB',
-    help='Pause before every interval of the repeated saves tests, like --pause. [default: 2 0.05]',
+    help='Pause before every interval of the repeated saves tests, like --pause; e.g. 2 0.05 for a slow disk. '
+    '[default: 0.25 0.005]',
 )
 @click.option(
     '--batch',
@@ -320,8 +323,6 @@ def main(
     testing_util = openmw / 'scripts' / 'data' / 'integration_tests' / 'testing_util'
     if not integration_tests.is_file() or not testing_util.is_dir():
         raise click.ClickException(f'{openmw.resolve()} is not an OpenMW source checkout: pass --openmw')
-    if rounds is None:
-        rounds = 2 if len(binaries) > 1 else 1
     # Without it a crash on Linux waits for an answer to a debuginfod question instead of writing the backtrace.
     os.environ.setdefault('OPENMW_DEBUGINFOD', 'OFF')
 
