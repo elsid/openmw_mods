@@ -42,9 +42,10 @@ the measured ones. It works the same on Windows and Linux. On a Linux machine wi
    and saved to `save_benchmark_output/report.json`, the logs of every run are in
    `save_benchmark_output/<label>_<round>/`.
 
-The defaults give a quick, rough comparison: one run per binary, 10 frames recorded before each save and pauses that
-only let a background write finish. For a precise one, `--rounds 2` (or more) makes the report give the error of every
-difference, and on a slow disk `--pause 0.5 0.03 --repeat_pause 2 0.05` leave its writeback time to finish.
+The defaults give a quick, rough comparison: one run per binary and 10 frames recorded before each save, with pauses
+that leave a disk's writeback time to finish. For a precise one, `--rounds 2` (or more) makes the report give the error
+of every difference. With the output on tmpfs, `--pause 0.1 0.005 --repeat_pause 0.25 0.005` are enough and save about
+a third of the time.
 
 `--setting CATEGORY:NAME=VALUE` adds a setting to the suite's `settings.cfg` for every binary, for example
 `--setting 'Saves:verify unchanged cells=true'`.
