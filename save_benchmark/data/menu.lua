@@ -34,10 +34,10 @@ end
 local FRAMES_BEFORE = config.framesBefore or 10
 
 -- Seconds after every save, and before every interval of the repeated saves, plus as many per MiB, for the previous
--- write, which may run in another thread, to finish. A slow disk's writeback needs more, e.g. 0.5 + 0.03 per MiB and
--- 2 + 0.05 per MiB.
-local PAUSE = config.pause or { seconds = 0.1, perMiB = 0.005 }
-local REPEAT_PAUSE = config.repeatPause or { seconds = 0.25, perMiB = 0.005 }
+-- write, which may run in another thread, and the disk's writeback to finish. On tmpfs only the write counts, and
+-- 0.1 + 0.005 per MiB and 0.25 + 0.005 per MiB do.
+local PAUSE = config.pause or { seconds = 0.5, perMiB = 0.03 }
+local REPEAT_PAUSE = config.repeatPause or { seconds = 2, perMiB = 0.05 }
 
 local function pauseFor(pause, size)
     return pause.seconds + pause.perMiB * tonumber(size:match('^(%d+)'))

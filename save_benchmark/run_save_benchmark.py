@@ -287,15 +287,15 @@ def make_suite(output, settings):
     default=None,
     metavar='SECONDS PER_MIB',
     help='Pause after every save of the save benchmark tests, SECONDS plus PER_MIB per MiB of the test size, for the '
-    'previous write to finish. A slow disk needs more for its writeback, e.g. 0.5 0.03. [default: 0.1 0.005]',
+    'previous write and the disk writeback to finish. On tmpfs 0.1 0.005 is enough. [default: 0.5 0.03]',
 )
 @click.option(
     '--repeat_pause',
     type=(click.FloatRange(min=0), click.FloatRange(min=0)),
     default=None,
     metavar='SECONDS PER_MIB',
-    help='Pause before every interval of the repeated saves tests, like --pause; e.g. 2 0.05 for a slow disk. '
-    '[default: 0.25 0.005]',
+    help='Pause before every interval of the repeated saves tests, like --pause; 0.25 0.005 on tmpfs. '
+    '[default: 2 0.05]',
 )
 @click.option(
     '--batch',
