@@ -135,6 +135,20 @@ def read_log(path, skip):
     last_save = None
     saved = {}
     failures = 0
+    # Writes are numbered in the order they start, and the work queue finishes them in that order. A synchronous save
+    # logs its own write before its result, an asynchronous one after.
+    writes_started = 0
+    writes_done = 0
+    finished_writes = {}
+    save_by_write = {}
+
+    def apply_write(save, written, complete):
+        save['writer_ms'] = written
+        if complete is not None:
+            save['complete_ms'] = float(complete.group(1))
+            if complete.group(2) is not None and 'request_rss_mib' in save:
+                save['peak_rss_growth_mib'] = float(complete.group(2)) - save['request_rss_mib']
+
     for line in path.read_text(errors='replace').splitlines():
         for key, pattern in LOG_VALUES.items():
             if key not in meta and (match := pattern.search(line)) is not None:
@@ -164,11 +178,17 @@ def read_log(path, skip):
                 save['until_global_on_save_ms'] = (phases['global'] - start) * 1000
                 save['cells_ms'] = (phases['player'] - phases['global']) * 1000
                 save['after_player_on_save_ms'] = (end - phases['player']) * 1000
+            write = phases.get('write')
             phases = {}
             save.update(saved)
             saved = {}
             sizes[match.group(1)]['saves'].append(save)
             last_save = save
+            if write is not None:
+                if write in finished_writes:
+                    apply_write(save, *finished_writes.pop(write))
+                else:
+                    save_by_write[write] = save
         elif (match := SAVED.search(line)) is not None:
             saved = {'previous_save_wait_ms': float(match.group(3))}
             if match.group(2) is not None:
@@ -187,17 +207,19 @@ def read_log(path, skip):
                 if 'lua_on_save_ms' in last_save:
                     last_save['engine_added_ms'] = saving - before - last_save['lua_on_save_ms']
         elif STARTED.search(line):
+            writes_started += 1
             phases['started'] = True
+            phases['write'] = writes_started
         elif (match := WRITTEN.search(line)) is not None:
-            # The previous save's write ended while this save ran: they competed, or this one waited for it.
-            if phases.get('started'):
+            writes_done += 1
+            # An earlier save's write ended while this save ran: they competed, or this one waited for it.
+            if phases.get('started') and writes_done < phases['write']:
                 phases['overlapped'] = True
-            if last_save is not None and 'writer_ms' not in last_save:
-                last_save['writer_ms'] = float(match.group(2))
-                if (complete := COMPLETE.search(line)) is not None:
-                    last_save['complete_ms'] = float(complete.group(1))
-                    if complete.group(2) is not None and 'request_rss_mib' in last_save:
-                        last_save['peak_rss_growth_mib'] = float(complete.group(2)) - last_save['request_rss_mib']
+            write = (float(match.group(2)), COMPLETE.search(line))
+            if writes_done in save_by_write:
+                apply_write(save_by_write.pop(writes_done), *write)
+            else:
+                finished_writes[writes_done] = write
     meta['failed_saves'] = failures
     return sizes, meta
 
