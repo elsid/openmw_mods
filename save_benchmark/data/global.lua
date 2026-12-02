@@ -384,12 +384,42 @@ local function nearPlayer(player, i)
     return player.position + util.vector3(math.cos(angle) * distance, math.sin(angle) * distance, 50)
 end
 
--- Death counts and stolen items need the actors and items in the active cells around the player.
-local function killAndSteal(ids, player)
+-- Out of the camera's view: the renderer skins visible actors on the CPU, 150 of them cost about 80 ms per frame.
+local function behindPlayer(player, i)
+    local back = player.rotation * util.vector3(0, -1, 0)
+    local angle = (i % 15 - 7) * 0.1
+    local distance = 600 + math.floor(i / 15) * 60
+    local direction = util.vector3(
+        back.x * math.cos(angle) - back.y * math.sin(angle),
+        back.x * math.sin(angle) + back.y * math.cos(angle),
+        0
+    ):normalize()
+    return player.position + direction * distance + util.vector3(0, 0, 50)
+end
+
+-- Victims whose death animation is still running. A death is counted when its animation ends, and onUpdate removes
+-- the victim in the frame isDeathFinished turns true.
+local dying = {}
+
+local function removeDeadVictims()
+    for i = #dying, 1, -1 do
+        -- A victim of a test that failed is gone after the next new game.
+        if not dying[i]:isValid() then
+            table.remove(dying, i)
+        elseif types.Actor.isDeathFinished(dying[i]) then
+            dying[i]:remove()
+            table.remove(dying, i)
+        end
+    end
+end
+
+-- Death counts and stolen items need the actors and items in the active cells around the player. The victims die while
+-- the rest of the state is generated, and finishKillAndSteal waits for the last death to be counted.
+local function startKillAndSteal(ids, player)
     local victims = {}
     for i, id in ipairs(ids.victim) do
         local victim = world.createObject(id, 1)
-        victim:teleport(player.cell, nearPlayer(player, i))
+        victim:teleport(player.cell, behindPlayer(player, i))
         victims[i] = victim
     end
     local stolen = {}
@@ -409,26 +439,20 @@ local function killAndSteal(ids, player)
     for _, item in ipairs(stolen) do
         item:activateBy(player)
     end
-    -- A death is counted when the death animation ends. Animations run in simulation time.
+    for _, victim in ipairs(victims) do
+        table.insert(dying, victim)
+    end
+    return stolen
+end
+
+local function finishKillAndSteal(stolen)
+    -- Animations run in simulation time.
     local deadline = core.getSimulationTime() + 30
-    while core.getSimulationTime() < deadline do
-        local alive = 0
-        for _, victim in ipairs(victims) do
-            if not types.Actor.isDead(victim) then
-                alive = alive + 1
-            end
-        end
-        if alive == 0 then
-            break
+    while #dying > 0 do
+        if core.getSimulationTime() > deadline then
+            error(string.format('%d victims have not finished dying after 30 s of simulation time', #dying))
         end
         coroutine.yield()
-    end
-    local animationEnd = core.getSimulationTime() + 5
-    while core.getSimulationTime() < animationEnd do
-        coroutine.yield()
-    end
-    for _, object in ipairs(victims) do
-        object:remove()
     end
     for _, item in ipairs(stolen) do
         if item:isValid() and item.count > 0 and item.cell ~= nil then
@@ -479,7 +503,6 @@ local function setPlayerState(ids, journalEntries)
         quest = quest + 1
     end
     flush()
-    killAndSteal(ids, player)
 end
 
 -- Sums of the state the generator gives the objects. They have to be the same after loading the save.
@@ -542,6 +565,7 @@ local function generate(size)
     local journalEntries = getJournalEntries(size.k)
     assert(cells[#cells].y <= MAP_MAX_Y, 'the generated cells leave the map bounds of the content file')
     assert(math.ceil(journalEntries / QUEST_STAGES) <= CONTENT_QUESTS, 'the content file has too few journal quests')
+    local stolen = startKillAndSteal(ids, world.players[1])
     local objects = {}
     local used = {}
     for index, kind in ipairs(sequence) do
@@ -565,6 +589,7 @@ local function generate(size)
     flush()
     setPlayerState(ids, journalEntries)
     addActiveScripts(ids, world.players[1])
+    finishKillAndSteal(stolen)
     expected[size.name] = aggregate(total)
     print(
         string.format(
@@ -661,7 +686,10 @@ end
 
 return {
     engineHandlers = {
-        onUpdate = testing.updateGlobal,
+        onUpdate = function(dt)
+            removeDeadVictims()
+            testing.updateGlobal(dt)
+        end,
         onSave = function()
             print(string.format('SAVE_BENCHMARK phase=global t=%.6f', core.getRealTime()))
             return { expected = expected }
