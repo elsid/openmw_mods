@@ -70,6 +70,9 @@ SHOWN = ('blocked_ms', 'until_global_on_save_ms', 'cells_ms', 'after_player_on_s
 PER_RUN = ('blocked_ms', 'until_global_on_save_ms', 'cells_ms', 'after_player_on_save_ms', 'writer_ms')
 
 
+PROFILE_SUFFIX = '.profile.json'
+
+
 def read_chunks(data, header_size):
     position = 0
     while position + 8 <= len(data):
@@ -77,6 +80,13 @@ def read_chunks(data, header_size):
         (size,) = struct.unpack_from('<I', data, position + 4)
         yield name, data[position + header_size : position + header_size + size], header_size + size
         position += header_size + size
+
+
+# A save, or the profile of one that run_save_benchmark.py wrote and deleted the save.
+def load_save_profile(path):
+    if path.name.endswith(PROFILE_SUFFIX):
+        return json.loads(path.read_text())
+    return read_save_profile(path)
 
 
 def read_save_profile(path):
@@ -320,6 +330,8 @@ def read_run(label, workdir, skip):
             meta['resolution'] = f'{width.group(1)}x{height.group(1)}'
     meta['filesystem'] = read_filesystem(workdir)
     saves = {}
+    for path in (workdir / 'save' / 'userdata' / 'saves').glob(f'*/save_benchmark_*{PROFILE_SUFFIX}'):
+        saves[path.name.removesuffix(PROFILE_SUFFIX).removeprefix('save_benchmark_').replace('_', ' ')] = path
     for path in (workdir / 'save' / 'userdata' / 'saves').glob('*/save_benchmark_*.omwsave'):
         saves[path.stem.removeprefix('save_benchmark_').replace('_', ' ')] = path
     return {'label': label, 'workdir': str(workdir), 'meta': meta, 'sizes': sizes, 'save_files': saves}
@@ -359,7 +371,7 @@ def build_report(runs):
             entry['generate_ms'] = describe(
                 [run['sizes'][name]['generate']['ms'] for run in label_runs if run['sizes'][name]['generate']]
             )
-            profiles = [read_save_profile(run['save_files'][name]) for run in label_runs if name in run['save_files']]
+            profiles = [load_save_profile(run['save_files'][name]) for run in label_runs if name in run['save_files']]
             if profiles:
                 entry['save'] = profiles[0]
                 entry['cell_bytes'] = sorted({profile['cell_bytes'] for profile in profiles})

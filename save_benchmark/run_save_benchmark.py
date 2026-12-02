@@ -5,6 +5,7 @@
 # ///
 
 import gzip
+import json
 import os
 import pathlib
 import re
@@ -13,6 +14,7 @@ import subprocess
 import sys
 
 import click
+import save_benchmark_report
 
 HERE = pathlib.Path(__file__).resolve().parent
 # integration_tests.py names the logs after the suite directory and the report reads them by that name.
@@ -131,6 +133,19 @@ def write_config(path, saves, repeated_saves, frames_before, batch, pause, repea
         if value:
             fields.append(f'{name} = {{ seconds = {value[0]!r}, perMiB = {value[1]!r} }}')
     path.write_text(f'return {{ {", ".join(fields)} }}\n')
+
+
+# The report needs only the profile of every save, and the saves of a binary-run take about 0.7 GB; the report reads
+# the frame stats compressed.
+def compact_run(workdir):
+    for path in workdir.glob('save/userdata/saves/*/save_benchmark_*.omwsave'):
+        profile = save_benchmark_report.read_save_profile(path)
+        path.with_name(path.stem + save_benchmark_report.PROFILE_SUFFIX).write_text(json.dumps(profile))
+        path.unlink()
+    for path in workdir.glob('save.*.osg_stats.log'):
+        with open(path, 'rb') as source, gzip.open(path.with_name(path.name + '.gz'), 'wb') as destination:
+            shutil.copyfileobj(source, destination)
+        path.unlink()
 
 
 def parse_settings(values):
@@ -393,6 +408,7 @@ def main(
                 failed.append(workdir.name)
             if any(not path.name.endswith('.osg_stats.log') for path in workdir.glob('save.*.log')):
                 runs.append((label, workdir))
+            compact_run(workdir)
 
     # The report takes the first label as the baseline, so its runs go first.
     first = binaries[0][0]
@@ -406,11 +422,6 @@ def main(
             output / 'report.json',
             check=False,
         )
-
-    for path in output.glob('*/save.*.osg_stats.log'):
-        with open(path, 'rb') as source, gzip.open(path.with_name(path.name + '.gz'), 'wb') as destination:
-            shutil.copyfileobj(source, destination)
-        path.unlink()
 
     if failed:
         raise click.ClickException(f'failed runs: {" ".join(failed)}')
