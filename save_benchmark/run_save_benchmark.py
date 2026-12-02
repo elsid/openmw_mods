@@ -219,6 +219,13 @@ def make_suite(output, settings):
     metavar='CATEGORY:NAME=VALUE',
     help="A setting added to the suite's settings.cfg, which must not have it already. Repeatable.",
 )
+@click.option(
+    '--list',
+    'list_only',
+    is_flag=True,
+    help='Print the tests the filter selects, listed by the first binary, and the order of the runs instead of '
+    'running them.',
+)
 def main(
     binary_values,
     rounds,
@@ -232,6 +239,7 @@ def main(
     package,
     resolution,
     setting_values,
+    list_only,
 ):
     binaries = parse_binaries(binary_values)
     settings = parse_settings(setting_values)
@@ -259,31 +267,44 @@ def main(
     suite = make_suite(output, settings)
 
     data = [testing_util] + [example_suite / name / 'data' for name in EXAMPLE_SUITE_DATA] + [content]
+
+    def run_suite(binary, workdir, *args):
+        return run_python(
+            integration_tests,
+            '--omw',
+            binary,
+            '--workdir',
+            workdir,
+            '--config',
+            example_suite,
+            *(argument for path in data for argument in ('--data', path)),
+            '--test_filter',
+            test_filter,
+            '--resolution',
+            resolution,
+            *args,
+            suite,
+            check=False,
+        )
+
+    # Alternating the order keeps a drift of the machine during the runs from favouring the binaries that run first.
+    orders = [resolved if round_number % 2 == 1 else resolved[::-1] for round_number in range(1, rounds + 1)]
+
+    if list_only:
+        for round_number, order in enumerate(orders, start=1):
+            click.echo(f'Round {round_number} of {rounds}: {" ".join(label for label, _ in order)}')
+        click.echo(f'Tests of every run, listed by {resolved[0][0]}:')
+        if run_suite(resolved[0][1], output / 'list', '--list_tests') != 0:
+            raise click.ClickException('listing the tests failed')
+        return
+
     runs = []
     failed = []
-    for round_number in range(1, rounds + 1):
-        # Alternating the order keeps a drift of the machine during the runs from favouring the binaries that run
-        # first.
-        order = resolved if round_number % 2 == 1 else resolved[::-1]
+    for round_number, order in enumerate(orders, start=1):
         for label, binary in order:
             workdir = output / f'{label}_{round_number}'
             click.echo(f'Running {label}, round {round_number} of {rounds}', err=True)
-            status = run_python(
-                integration_tests,
-                '--omw',
-                binary,
-                '--workdir',
-                workdir,
-                '--config',
-                example_suite,
-                *(argument for path in data for argument in ('--data', path)),
-                '--test_filter',
-                test_filter,
-                '--resolution',
-                resolution,
-                suite,
-                check=False,
-            )
+            status = run_suite(binary, workdir)
             # A failed run fails the benchmark after the report of the others is written.
             if status != 0:
                 failed.append(workdir.name)
