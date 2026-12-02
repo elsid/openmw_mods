@@ -120,13 +120,16 @@ def parse_saves(values):
 
 
 # The parameters of the Lua tests, read by them like testing_util reads the test_config.lua of integration_tests.py.
-def write_config(path, saves, repeated_saves, frames_before, batch):
+def write_config(path, saves, repeated_saves, frames_before, batch, pause, repeat_pause):
     fields = []
     if saves:
         fields.append('saves = { ' + ', '.join(f'["{size} MiB"] = {count}' for size, count in saves.items()) + ' }')
     for name, value in (('repeatedSaves', repeated_saves), ('framesBefore', frames_before), ('batch', batch)):
         if value is not None:
             fields.append(f'{name} = {value}')
+    for name, value in (('pause', pause), ('repeatPause', repeat_pause)):
+        if value:
+            fields.append(f'{name} = {{ seconds = {value[0]!r}, perMiB = {value[1]!r} }}')
     path.write_text(f'return {{ {", ".join(fields)} }}\n')
 
 
@@ -262,6 +265,21 @@ def make_suite(output, settings):
     help='Frames recorded before every timed save, the median of their intervals is the ordinary frame. [default: 60]',
 )
 @click.option(
+    '--pause',
+    type=(click.FloatRange(min=0), click.FloatRange(min=0)),
+    default=None,
+    metavar='SECONDS PER_MIB',
+    help='Pause after every save of the save benchmark tests, SECONDS plus PER_MIB per MiB of the test size, for the '
+    'previous write and the disk writeback to finish. [default: 0.5 0.03]',
+)
+@click.option(
+    '--repeat_pause',
+    type=(click.FloatRange(min=0), click.FloatRange(min=0)),
+    default=None,
+    metavar='SECONDS PER_MIB',
+    help='Pause before every interval of the repeated saves tests, like --pause. [default: 2 0.05]',
+)
+@click.option(
     '--batch',
     type=click.IntRange(min=1),
     help='Objects the generator places or sets up per frame. About 3900 and more need a higher Lua memory limit than '
@@ -291,6 +309,8 @@ def main(
     repeated_saves,
     frames_before,
     batch,
+    pause,
+    repeat_pause,
     list_only,
 ):
     binaries = parse_binaries(binary_values)
@@ -323,6 +343,8 @@ def main(
         repeated_saves=repeated_saves,
         frames_before=frames_before,
         batch=batch,
+        pause=pause,
+        repeat_pause=repeat_pause,
     )
     suite = make_suite(output, settings)
 

@@ -33,6 +33,15 @@ end
 -- Ordinary frames recorded before every save; the saving frame and the one after it are compared with their median.
 local FRAMES_BEFORE = config.framesBefore or 60
 
+-- Seconds after every save, and before every interval of the repeated saves, plus as many per MiB, for the previous
+-- write, which may run in another thread, and the disk's writeback to finish. On tmpfs only the write counts.
+local PAUSE = config.pause or { seconds = 0.5, perMiB = 0.03 }
+local REPEAT_PAUSE = config.repeatPause or { seconds = 2, perMiB = 0.05 }
+
+local function pauseFor(pause, size)
+    return pause.seconds + pause.perMiB * tonumber(size:match('^(%d+)'))
+end
+
 -- The time of this frame and of the next count frames, all taken at the same point of the frame.
 local function frameTimes(count)
     local times = { core.getRealTime() }
@@ -91,8 +100,7 @@ local function registerSaveTest(size, changing, async)
         waitFrames(10)
         local description = 'save benchmark ' .. label
         local slot = description:gsub(' ', '_') .. '.omwsave'
-        -- Leave the previous write, which may run in another thread, and the disk's writeback time to finish.
-        local spacing = 0.5 + 0.03 * tonumber(size:match('^(%d+)'))
+        local spacing = pauseFor(PAUSE, size)
         -- The first save creates the file and pays one-time costs, the report skips it.
         for index = 0, SAVES[size] do
             if changing then
@@ -146,8 +154,7 @@ local function registerRepeatedTest(size)
             local label = string.format('%s every %d ms', size, math.floor(interval * 1000 + 0.5))
             local description = 'save benchmark ' .. label
             slot = description:gsub(' ', '_') .. '.omwsave'
-            -- Leave the last write of the previous interval and the disk's writeback time to finish.
-            waitSeconds(2 + 0.05 * tonumber(size:match('^(%d+)')))
+            waitSeconds(pauseFor(REPEAT_PAUSE, size))
             -- The first save creates the file and pays one-time costs, the report skips it.
             for index = 0, REPEATED_SAVES do
                 local start = core.getRealTime()
