@@ -2,10 +2,20 @@ local core = require('openmw.core')
 local menu = require('openmw.menu')
 local testing = require('testing_util')
 
+-- run_save_benchmark.py writes the parameters of a run into save_benchmark_config.lua, as integration_tests.py writes
+-- test_config.lua; a missing value keeps its default.
+local hasConfig, config = pcall(require, 'save_benchmark_config')
+if not hasConfig then
+    config = {}
+end
+
 -- Timed saves per size. With these the standard error of the median difference between two binaries, each run twice
 -- in one CI job, is about 1.5 % or less of the blocked time and of the cells interval (or below 1 ms), measured over
 -- four CI runs on 2026-11-17. More saves at 64 MiB would push a comparison of eight binaries past an hour.
 local SAVES = { ['1 MiB'] = 30, ['4 MiB'] = 30, ['16 MiB'] = 20, ['64 MiB'] = 15 }
+for size, count in pairs(config.saves or {}) do
+    SAVES[size] = count
+end
 
 local function waitFrames(count)
     for _ = 1, count do
@@ -21,7 +31,7 @@ local function waitSeconds(seconds)
 end
 
 -- Ordinary frames recorded before every save; the saving frame and the one after it are compared with their median.
-local FRAMES_BEFORE = 60
+local FRAMES_BEFORE = config.framesBefore or 60
 
 -- The time of this frame and of the next count frames, all taken at the same point of the frame.
 local function frameTimes(count)
@@ -122,7 +132,7 @@ end
 -- Saves started this many seconds after the previous one returned, 0 meaning the next frame, as a player saving again
 -- and again does. A save may start while the previous one is still written.
 local REPEAT_INTERVALS = { 0, 0.1, 0.25, 0.5, 1 }
-local REPEATED_SAVES = 10
+local REPEATED_SAVES = config.repeatedSaves or 10
 
 -- Not named "save benchmark", so the default filter of the runner leaves it out.
 local function registerRepeatedTest(size)

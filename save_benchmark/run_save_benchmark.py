@@ -18,6 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 # integration_tests.py names the logs after the suite directory and the report reads them by that name.
 SUITE_NAME = 'save'
 EXAMPLE_SUITE_URL = 'https://gitlab.com/OpenMW/example-suite.git'
+SIZES = ('1', '4', '16', '64')
 EXAMPLE_SUITE_DATA = ('game_template', 'example_animated_creature', 'the_hub', 'example_static_props')
 PACKAGE_SOURCE = re.compile(r'(?P<project>[\w.-]+(?:/[\w.-]+)+)@(?P<commit>[0-9a-fA-F]{7,40})')
 
@@ -104,6 +105,29 @@ def parse_binaries(values):
             raise click.BadParameter(f'duplicate label {label!r}', param_hint='--binary')
         binaries.append((label, source))
     return binaries
+
+
+def parse_saves(values):
+    saves = {}
+    for value in values:
+        size, separator, count = value.partition('=')
+        if not separator or size not in SIZES or not count.isdigit() or int(count) < 1:
+            raise click.BadParameter(
+                f'expected SIZE=COUNT with SIZE one of {", ".join(SIZES)}, got {value!r}', param_hint='--saves'
+            )
+        saves[size] = int(count)
+    return saves
+
+
+# The parameters of the Lua tests, read by them like testing_util reads the test_config.lua of integration_tests.py.
+def write_config(path, saves, repeated_saves, frames_before, batch):
+    fields = []
+    if saves:
+        fields.append('saves = { ' + ', '.join(f'["{size} MiB"] = {count}' for size, count in saves.items()) + ' }')
+    for name, value in (('repeatedSaves', repeated_saves), ('framesBefore', frames_before), ('batch', batch)):
+        if value is not None:
+            fields.append(f'{name} = {value}')
+    path.write_text(f'return {{ {", ".join(fields)} }}\n')
 
 
 def parse_settings(values):
@@ -220,6 +244,30 @@ def make_suite(output, settings):
     help="A setting added to the suite's settings.cfg, which must not have it already. Repeatable.",
 )
 @click.option(
+    '--saves',
+    'saves_values',
+    multiple=True,
+    metavar='SIZE=COUNT',
+    help='Timed saves of the save benchmark tests of SIZE MiB, after the first, untimed one. Repeatable. '
+    '[default: 1=30, 4=30, 16=20, 64=15]',
+)
+@click.option(
+    '--repeated_saves',
+    type=click.IntRange(min=1),
+    help='Timed saves per interval of the repeated saves tests. [default: 10]',
+)
+@click.option(
+    '--frames_before',
+    type=click.IntRange(min=2),
+    help='Frames recorded before every timed save, the median of their intervals is the ordinary frame. [default: 60]',
+)
+@click.option(
+    '--batch',
+    type=click.IntRange(min=1),
+    help='Objects the generator places or sets up per frame. More need a higher Lua memory limit than the 256 MiB that '
+    'integration_tests.py sets. [default: 1000]',
+)
+@click.option(
     '--list',
     'list_only',
     is_flag=True,
@@ -239,10 +287,15 @@ def main(
     package,
     resolution,
     setting_values,
+    saves_values,
+    repeated_saves,
+    frames_before,
+    batch,
     list_only,
 ):
     binaries = parse_binaries(binary_values)
     settings = parse_settings(setting_values)
+    saves = parse_saves(saves_values)
     integration_tests = openmw / 'scripts' / 'integration_tests.py'
     testing_util = openmw / 'scripts' / 'data' / 'integration_tests' / 'testing_util'
     if not integration_tests.is_file() or not testing_util.is_dir():
@@ -264,6 +317,13 @@ def main(
     content = output / 'content'
     content.mkdir(parents=True)
     run_python(HERE / 'make_content.py', content / 'save_benchmark_content.omwaddon', '--example_suite', example_suite)
+    write_config(
+        path=content / 'save_benchmark_config.lua',
+        saves=saves,
+        repeated_saves=repeated_saves,
+        frames_before=frames_before,
+        batch=batch,
+    )
     suite = make_suite(output, settings)
 
     data = [testing_util] + [example_suite / name / 'data' for name in EXAMPLE_SUITE_DATA] + [content]

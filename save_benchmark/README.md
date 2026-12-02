@@ -45,6 +45,12 @@ the measured ones. It works the same on Windows and Linux. On a Linux machine wi
 `--setting CATEGORY:NAME=VALUE` adds a setting to the suite's `settings.cfg` for every binary, for example
 `--setting 'Saves:verify unchanged cells=true'`.
 
+`--saves SIZE=COUNT`, `--repeated_saves`, `--frames_before` and `--batch` change the parameters of the tests: the timed
+saves per test, the timed saves per interval of `repeated saves`, the frames recorded before each save and the objects
+the generator handles per frame. `run_save_benchmark.py` writes them into `save_benchmark_config.lua` in a data
+directory, which the scripts read as `testing_util` reads the `test_config.lua` of `integration_tests.py`. More than
+about 3000 objects per frame need a Lua memory limit above the 256 MiB that `integration_tests.py` sets.
+
 Instead of local builds, `--binary label=PROJECT@COMMIT` downloads the package a CI job built for that commit.
 `--job` selects the job and `--package` the package files in its artifacts; `--help` shows the defaults. On Linux:
 
@@ -78,7 +84,7 @@ those is noise.
 
 Binaries that log the parts of a save also get an outcomes table:
 
-- `frame_added_ms`: how much longer the saving frame is than the median of the 60 frames before the save;
+- `frame_added_ms`: how much longer the saving frame is than the median of the frames before the save (60 unless `--frames_before` says otherwise);
 - `engine_added_ms`: the same without the time in Lua `onSave` handlers (`lua_on_save_ms`), which mods decide;
 - `next_frame_added_ms`: the same for the frame after the save;
 - `previous_save_wait_ms`, `writer_wait_ms`: the main thread waiting for an earlier save and for the writer thread;

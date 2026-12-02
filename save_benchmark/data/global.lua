@@ -4,6 +4,11 @@ local types = require('openmw.types')
 local util = require('openmw.util')
 local world = require('openmw.world')
 
+local hasConfig, config = pcall(require, 'save_benchmark_config')
+if not hasConfig then
+    config = {}
+end
+
 local CELL_SIZE = 8192
 -- Inside the map bounds the content file declares, away from the cells around the player.
 local ORIGIN_X = -139
@@ -11,7 +16,7 @@ local ORIGIN_Y = -59
 local WIDTH = 189
 local OBJECTS_PER_CELL = 10
 local PLAYER_AREA = 5
-local BATCH = 1000
+local BATCH = config.batch or 1000
 local QUEST_STAGES = 7
 local TOPICS = 250
 local JOURNAL_PER_UNIT = 76

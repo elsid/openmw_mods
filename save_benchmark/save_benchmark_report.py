@@ -468,7 +468,7 @@ def print_report(report):
     ]
     if shown_outcomes:
         click.echo(
-            'Outcomes: the saving frame and the one after it against the median of the 60 frames before the save,'
+            'Outcomes: the saving frame and the one after it against the median of the frames recorded before the save,'
         )
         click.echo('the engine share without the Lua onSave handlers, waits, the time until the file is complete, the')
         click.echo('peak RSS over the RSS at the request (Linux), the main thread CPU time of the save (Linux):')
