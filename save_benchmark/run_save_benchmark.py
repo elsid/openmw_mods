@@ -264,8 +264,8 @@ def make_suite(output, settings):
 @click.option(
     '--batch',
     type=click.IntRange(min=1),
-    help='Objects the generator places or sets up per frame. More need a higher Lua memory limit than the 256 MiB that '
-    'integration_tests.py sets. [default: 1000]',
+    help='Objects the generator places or sets up per frame. About 3900 and more need a higher Lua memory limit than '
+    'the 256 MiB that integration_tests.py sets. [default: 3000]',
 )
 @click.option(
     '--list',

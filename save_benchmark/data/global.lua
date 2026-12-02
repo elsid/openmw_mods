@@ -16,7 +16,9 @@ local ORIGIN_Y = -59
 local WIDTH = 189
 local OBJECTS_PER_CELL = 10
 local PLAYER_AREA = 5
-local BATCH = config.batch or 1000
+-- Objects placed or set up per frame. Every placed actor loads its scripts, which stay loaded for 50 frames and more,
+-- so with the Lua memory limit of 256 MiB that integration_tests.py sets about 3900 and more fail; 3500 always passed.
+local BATCH = config.batch or 3000
 local QUEST_STAGES = 7
 local TOPICS = 250
 local JOURNAL_PER_UNIT = 76

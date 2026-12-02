@@ -48,8 +48,9 @@ the measured ones. It works the same on Windows and Linux. On a Linux machine wi
 `--saves SIZE=COUNT`, `--repeated_saves`, `--frames_before` and `--batch` change the parameters of the tests: the timed
 saves per test, the timed saves per interval of `repeated saves`, the frames recorded before each save and the objects
 the generator handles per frame. `run_save_benchmark.py` writes them into `save_benchmark_config.lua` in a data
-directory, which the scripts read as `testing_util` reads the `test_config.lua` of `integration_tests.py`. More than
-about 3000 objects per frame need a Lua memory limit above the 256 MiB that `integration_tests.py` sets.
+directory, which the scripts read as `testing_util` reads the `test_config.lua` of `integration_tests.py`. The default
+of 3000 objects per frame leaves a margin: from about 3900 the generator exceeds the Lua memory limit of 256 MiB that
+`integration_tests.py` sets.
 
 Instead of local builds, `--binary label=PROJECT@COMMIT` downloads the package a CI job built for that commit.
 `--job` selects the job and `--package` the package files in its artifacts; `--help` shows the defaults. On Linux:
