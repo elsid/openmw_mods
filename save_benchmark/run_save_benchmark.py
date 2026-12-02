@@ -211,7 +211,7 @@ def make_suite(output, settings):
     show_default=True,
     help='Glob of the package files in the artifacts of --job, .tar.* or .zip.',
 )
-@click.option('--resolution', default='640x480', show_default=True, help='Window resolution as WIDTHxHEIGHT.')
+@click.option('--resolution', default='1920x1080', show_default=True, help='Window resolution as WIDTHxHEIGHT.')
 @click.option(
     '--setting',
     'setting_values',
