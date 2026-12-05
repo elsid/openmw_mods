@@ -22,6 +22,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`save_without_game_crash`](save_without_game_crash) | crash test: `menu.saveGame` without a game |
 | [`ui_mode_without_game_crash`](ui_mode_without_game_crash) | crash reproducer: Interface UI mode without a game |
 | [`stale_record_crash`](stale_record_crash) | crash reproducer: a record kept by a menu script across games |
+| [`failed_load_pause`](failed_load_pause) | reproducer: a new game after a failed load stays paused |
 | [`load_while_teleporting_crash`](load_while_teleporting_crash) | crash reproducer: loading a game while teleporting |
 | [`vfs_asan_error`](vfs_asan_error) | AddressSanitizer error reproducer: `openmw.vfs` |
 | [`vfs_crash`](vfs_crash) | crash reproducer: `openmw.vfs` |
