@@ -1,8 +1,9 @@
 # Interface UI mode without a game crash
 
-Reproduces a crash in the map window: in the first frame of the main menu, before any game is started or loaded
-(`menu.STATE.NoGame`), sets the UI mode stack to `Interface` (inventory, map, magic and stats windows) with the internal
-`ui._setUiModeStack`. The map window then reads the active cell, which doesn't exist yet. Works with any game content.
+Reproduces crashes in the map and inventory windows: in the first frame of the main menu, before any game is started or
+loaded (`menu.STATE.NoGame`), sets the UI mode stack to `Interface` (inventory, map, magic and stats windows) with the
+internal `ui._setUiModeStack`. The map window then reads the active cell and the inventory window its item model,
+neither of which exists before a game. Works with any game content.
 
 ```bash
 openmw --data ui_mode_without_game_crash/data --content ui_mode_without_game_crash.omwscripts
