@@ -20,6 +20,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`cast_ray_crash`](cast_ray_crash) | crash reproducer: `nearby.castRay` |
 | [`delete_game_crash`](delete_game_crash) | crash reproducer: `menu.deleteGame` |
 | [`save_without_game_crash`](save_without_game_crash) | crash test: `menu.saveGame` without a game |
+| [`ui_mode_without_game_crash`](ui_mode_without_game_crash) | crash reproducer: Interface UI mode without a game |
 | [`load_while_teleporting_crash`](load_while_teleporting_crash) | crash reproducer: loading a game while teleporting |
 | [`vfs_asan_error`](vfs_asan_error) | AddressSanitizer error reproducer: `openmw.vfs` |
 | [`vfs_crash`](vfs_crash) | crash reproducer: `openmw.vfs` |
