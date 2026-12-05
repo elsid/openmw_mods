@@ -19,6 +19,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`navmesh`](navmesh) | navmesh queries every frame |
 | [`cast_ray_crash`](cast_ray_crash) | crash reproducer: `nearby.castRay` |
 | [`delete_game_crash`](delete_game_crash) | crash reproducer: `menu.deleteGame` |
+| [`save_without_game_crash`](save_without_game_crash) | crash reproducer: `menu.saveGame` without a game |
 | [`load_while_teleporting_crash`](load_while_teleporting_crash) | crash reproducer: loading a game while teleporting |
 | [`vfs_asan_error`](vfs_asan_error) | AddressSanitizer error reproducer: `openmw.vfs` |
 | [`vfs_crash`](vfs_crash) | crash reproducer: `openmw.vfs` |
