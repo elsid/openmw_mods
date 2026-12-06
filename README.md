@@ -14,6 +14,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`issue_7610`](issue_7610) | benchmark: object paging blacklist (issue 7610) |
 | [`issue_9401`](issue_9401) | benchmark: Tamriel Rebuilt frame rate (issue 9401) |
 | [`save_benchmark`](save_benchmark) | benchmark: saving a game, on example-suite content |
+| [`save_benchmark_real`](save_benchmark_real) | benchmark: saving a game loaded from a real save |
 | [`save_thumbnail_check`](save_thumbnail_check) | test: save thumbnail against its frame over window sizes, antialiasing, post-processing |
 | [`bench_lua`](bench_lua) | benchmark: Lua and Lua API calls |
 | [`lua_profiler`](lua_profiler) | fixed Lua workload for the Lua profiler |

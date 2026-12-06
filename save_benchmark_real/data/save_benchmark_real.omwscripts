@@ -1,0 +1,3 @@
+MENU: scripts/save_benchmark_real/menu.lua
+GLOBAL: scripts/save_benchmark_real/global.lua
+PLAYER: scripts/save_benchmark_real/player.lua
