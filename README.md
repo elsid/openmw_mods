@@ -29,6 +29,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`vfs_asan_error`](vfs_asan_error) | AddressSanitizer error reproducer: `openmw.vfs` |
 | [`vfs_crash`](vfs_crash) | crash reproducer: `openmw.vfs` |
 | [`test_cells`](test_cells) | test: load every interior cell |
+| [`async_save_checks`](async_save_checks) | test: background saves, the quick save key and failed save writes |
 | [`limit_frames`](limit_frames) | helper: quit after 10000 frames |
 | [`limit_simulation_time`](limit_simulation_time) | helper: quit after 30 seconds of game time |
 | [`quit`](quit) | helper: quit from the main menu |
