@@ -86,8 +86,14 @@ def main():
     required=True,
     help='Clone of https://gitlab.com/OpenMW/example-suite.',
 )
+@click.option(
+    '--setting',
+    'settings',
+    multiple=True,
+    help='CATEGORY:NAME=VALUE added to the settings.cfg of every run, e.g. "Video:window border=false". Repeatable.',
+)
 @click.option('--output', type=click.Path(file_okay=False, path_type=pathlib.Path), required=True)
-def run(binaries, resolutions, antialiasings, post_processings, example_suite, output):
+def run(binaries, resolutions, antialiasings, post_processings, example_suite, settings, output):
     output = output.resolve()
     results = []
     for resolution, antialiasing, post_processing, binary in itertools.product(
@@ -103,6 +109,7 @@ def run(binaries, resolutions, antialiasings, post_processings, example_suite, o
             resolution=resolution,
             antialiasing=antialiasing,
             post_processing=post_processing == 'on',
+            settings=settings,
             work=work,
         )
         result.update(
@@ -119,7 +126,7 @@ def run(binaries, resolutions, antialiasings, post_processings, example_suite, o
     print_summary(results=results, labels=[v.partition('=')[0] for v in binaries])
 
 
-def run_one(binary, example_suite, resolution, antialiasing, post_processing, work):
+def run_one(binary, example_suite, resolution, antialiasing, post_processing, settings, work):
     config = work / 'config'
     config.mkdir()
     userdata = work / 'userdata'
@@ -130,6 +137,7 @@ def run_one(binary, example_suite, resolution, antialiasing, post_processing, wo
         resolution=resolution,
         antialiasing=antialiasing,
         post_processing=post_processing,
+        settings=settings,
     )
     command = [binary, '--replace=config', '--config', config, '--no-grab', '--no-sound', '--skip-menu']
     command += ['--start', CELL]
@@ -201,17 +209,23 @@ def write_config(path, example_suite, userdata):
     path.write_text('\n'.join(lines) + '\n')
 
 
-def write_settings(path, example_suite, resolution, antialiasing, post_processing):
+def write_settings(path, example_suite, resolution, antialiasing, post_processing, settings):
     width, _, height = resolution.partition('x')
-    settings = (example_suite / 'settings.cfg').read_text()
-    settings += f'\n[Video]\nresolution x = {width}\nresolution y = {height}\nantialiasing = {antialiasing}\n'
-    settings += '\n[General]\nscreenshot format = png\n'
-    settings += '\n[Navigator]\nenable = false\n'
-    settings += '\n[Cells]\npreload enabled = false\n'
-    settings += '\n[Physics]\nasync num threads = 0\n'
+    text = (example_suite / 'settings.cfg').read_text()
+    text += f'\n[Video]\nresolution x = {width}\nresolution y = {height}\nantialiasing = {antialiasing}\n'
+    text += '\n[General]\nscreenshot format = png\n'
+    text += '\n[Navigator]\nenable = false\n'
+    text += '\n[Cells]\npreload enabled = false\n'
+    text += '\n[Physics]\nasync num threads = 0\n'
     if post_processing:
-        settings += f'\n[Post Processing]\nenabled = true\nchain = {POST_PROCESSING_CHAIN}\n'
-    path.write_text(settings)
+        text += f'\n[Post Processing]\nenabled = true\nchain = {POST_PROCESSING_CHAIN}\n'
+    for value in settings:
+        category, colon, rest = value.partition(':')
+        name, equals, setting = rest.partition('=')
+        if not colon or not equals:
+            raise click.BadParameter(f'expected CATEGORY:NAME=VALUE, got {value!r}', param_hint='--setting')
+        text += f'\n[{category.strip()}]\n{name.strip()} = {setting.strip()}\n'
+    path.write_text(text)
 
 
 def read_thumbnail(save):

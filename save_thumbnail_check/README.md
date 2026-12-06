@@ -29,6 +29,8 @@ python3 run_save_thumbnail_check.py run --binary base=<openmw> --binary change=<
 
 `--resolution`, `--antialiasing` and `--post_processing` (repeatable) choose the configurations. The defaults are
 1920x1080, 1366x768, 1281x721, 3440x1440, 1080x1920, 801x601 and 400x300, antialiasing 0 and 4, post-processing off.
+`--setting CATEGORY:NAME=VALUE` (repeatable) adds a setting to every run, for example
+`--setting 'Video:window border=false'`.
 Results go to `<output>/results.json`, the files of every run (log, screenshot, save, thumbnail and reference images) to
 `<output>/<window>_aa<antialiasing>_pp<off|on>/<label>/`.
 
