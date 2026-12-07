@@ -13,7 +13,8 @@ checks that failed:
 - `frame WxH`: the screenshot does not have the requested window size (a window manager changed it);
 - `N GL messages`: `OPENMW_DEBUG_OPENGL=1` logged OpenGL debug messages;
 - `PSNR X dB`: the thumbnail is below 42 dB PSNR from the screenshot, cropped to the thumbnail aspect as the engine crops
-  it and scaled with a box filter (bilinear when the crop is smaller than the thumbnail);
+  it and scaled either with a box filter (bilinear when the crop is smaller than the thumbnail) or as a linear
+  `glBlitFramebuffer` samples it, whichever is closer: the engine has done both;
 - `no screenshot`, `no save`, `not done`: the run did not get that far (it is killed after 120 s).
 
 Only `data` goes to the VFS; the script writes an `openmw.cfg` and a `settings.cfg` for every run.
@@ -31,7 +32,7 @@ python3 run_save_thumbnail_check.py run --binary base=<openmw> --binary change=<
 1920x1080, 1366x768, 1281x721, 3440x1440, 1080x1920, 801x601 and 400x300, antialiasing 0 and 4, post-processing off.
 `--setting CATEGORY:NAME=VALUE` (repeatable) adds a setting to every run, for example
 `--setting 'Video:window border=false'`.
-Results go to `<output>/results.json`, the files of every run (log, screenshot, save, thumbnail and reference images) to
+Results go to `<output>/results.json`, the files of every run (log, screenshot, save, thumbnail and both reference images) to
 `<output>/<window>_aa<antialiasing>_pp<off|on>/<label>/`.
 
 `openmw` runs in the display of the script. A desktop session may change window sizes: GNOME Wayland at 200 % gives an

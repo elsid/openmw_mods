@@ -50,7 +50,8 @@ def main():
     help='Starts openmw once per binary and configuration (window size, antialiasing, post-processing) in the museum '
     'of the_hub, pauses the world with the HUD hidden, takes a screenshot and saves. A run is OK when the screenshot '
     f'has the requested size, OPENMW_DEBUG_OPENGL=1 logs no message and the thumbnail is at least {MIN_PSNR} dB PSNR '
-    'from the screenshot cropped as the engine crops it and scaled with a box filter (bilinear when scaling up). '
+    'from the screenshot cropped as the engine crops it and scaled either with a box filter (bilinear when scaling up) '
+    'or as a linear glBlitFramebuffer samples it, whichever is closer. '
     'openmw runs in the display of this process.'
 )
 @click.option('--binary', 'binaries', multiple=True, required=True, help='LABEL=PATH of an openmw binary. Repeatable.')
@@ -188,11 +189,13 @@ def run_one(binary, example_suite, resolution, antialiasing, post_processing, se
         thumbnail.save(work / 'thumbnail.png')
         reference = make_reference(frame)
         reference.save(work / 'reference.png')
+        blit_reference = make_blit_reference(frame)
+        blit_reference.save(work / 'reference_blit.png')
         result['frame_size'] = '{}x{}'.format(*frame.size)
         if result['frame_size'] != resolution:
             problems.append(f'frame {result["frame_size"]}')
         if thumbnail.size == reference.size:
-            result['psnr'] = psnr(thumbnail, reference)
+            result['psnr'] = max(psnr(thumbnail, reference), psnr(thumbnail, blit_reference))
             if result['psnr'] < MIN_PSNR:
                 problems.append(f'PSNR {result["psnr"]:.1f} dB')
         else:
@@ -236,15 +239,37 @@ def read_thumbnail(save):
 
 
 # Crop as ReadImageFromFramebufferCallback in apps/openmw/mwrender/screenshotmanager.cpp
-def make_reference(frame):
+def crop(frame):
     width, height = frame.size
     aspect = THUMBNAIL_WIDTH / THUMBNAIL_HEIGHT
     left = max(0, int(width - height * aspect) // 2)
     top = max(0, int(height - width / aspect) // 2)
-    cropped = frame.crop((left, top, width - left, height - top))
+    return frame.crop((left, top, width - left, height - top))
+
+
+def make_reference(frame):
+    cropped = crop(frame)
     upscaled = cropped.width < THUMBNAIL_WIDTH or cropped.height < THUMBNAIL_HEIGHT
     method = Image.Resampling.BILINEAR if upscaled else Image.Resampling.BOX
     return cropped.resize((THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT), method)
+
+
+# A linear glBlitFramebuffer interpolates the 2x2 source pixels around the centre of every destination pixel and skips
+# the others.
+def make_blit_reference(frame):
+    source = numpy.asarray(crop(frame), dtype=numpy.float64)
+    height, width = source.shape[:2]
+    xs = (numpy.arange(THUMBNAIL_WIDTH) + 0.5) * width / THUMBNAIL_WIDTH - 0.5
+    ys = (numpy.arange(THUMBNAIL_HEIGHT) + 0.5) * height / THUMBNAIL_HEIGHT - 0.5
+    x0 = numpy.clip(numpy.floor(xs).astype(int), 0, width - 1)
+    y0 = numpy.clip(numpy.floor(ys).astype(int), 0, height - 1)
+    x1 = numpy.minimum(x0 + 1, width - 1)
+    y1 = numpy.minimum(y0 + 1, height - 1)
+    fx = numpy.clip(xs - numpy.floor(xs), 0, 1)[None, :, None]
+    fy = numpy.clip(ys - numpy.floor(ys), 0, 1)[:, None, None]
+    top = source[y0][:, x0] * (1 - fx) + source[y0][:, x1] * fx
+    bottom = source[y1][:, x0] * (1 - fx) + source[y1][:, x1] * fx
+    return Image.fromarray(numpy.clip(numpy.rint(top * (1 - fy) + bottom * fy), 0, 255).astype(numpy.uint8))
 
 
 def psnr(actual, expected):
