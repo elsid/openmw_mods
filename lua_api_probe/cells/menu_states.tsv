@@ -1,0 +1,150 @@
+# Every function of the packages a menu script can require, called with valid arguments, in every state a menu script
+# can bring the game into. menu.quit and core.quit are left out: they end the run.
+id	context	state	code
+menu.getState	menu	*	return require('openmw.menu').getState()
+menu.newGame	menu	*	return require('openmw.menu').newGame({bypass = true})
+menu.newGame.chargen	menu	*	return require('openmw.menu').newGame()
+menu.saveGame	menu	*	return require('openmw.menu').saveGame('probe save')
+menu.getCurrentSaveDir	menu	*	return require('openmw.menu').getCurrentSaveDir()
+menu.getSaves	menu	*	local m = require('openmw.menu'); return m.getSaves(m.getCurrentSaveDir() or 'probe')
+menu.getAllSaves	menu	*	local n = 0; for _ in pairs(require('openmw.menu').getAllSaves()) do n = n + 1 end; return n
+menu.loadGame.missing	menu	*	return require('openmw.menu').loadGame('probe', 'missing.omwsave')
+menu.loadGame.existing	menu	*	local m = require('openmw.menu'); for dir, saves in pairs(m.getAllSaves()) do for slot in pairs(saves) do return m.loadGame(dir, slot) end end; return 'no save'
+menu.deleteGame.missing	menu	*	return require('openmw.menu').deleteGame('probe', 'missing.omwsave')
+menu.deleteGame.existing	menu	*	local m = require('openmw.menu'); for dir, saves in pairs(m.getAllSaves()) do for slot in pairs(saves) do return m.deleteGame(dir, slot) end end; return 'no save'
+core.sendGlobalEvent	menu	*	return require('openmw.core').sendGlobalEvent('probeNothing', {})
+core.getSimulationTime	menu	*	return require('openmw.core').getSimulationTime()
+core.getSimulationTimeScale	menu	*	return require('openmw.core').getSimulationTimeScale()
+core.getGameTime	menu	*	return require('openmw.core').getGameTime()
+core.getGameTimeScale	menu	*	return require('openmw.core').getGameTimeScale()
+core.isWorldPaused	menu	*	return require('openmw.core').isWorldPaused()
+core.getRealTime	menu	*	return require('openmw.core').getRealTime()
+core.getRealFrameDuration	menu	*	return require('openmw.core').getRealFrameDuration()
+core.getGMST	menu	*	return require('openmw.core').getGMST('iLevelupTotal')
+core.getGameDifficulty	menu	*	return require('openmw.core').getGameDifficulty()
+core.l10n	menu	*	return require('openmw.core').l10n('Interface')('Cancel')
+core.contentFiles.has	menu	*	return require('openmw.core').contentFiles.has('template.omwgame')
+core.contentFiles.indexOf	menu	*	return require('openmw.core').contentFiles.indexOf('the_hub.omwaddon')
+core.getFormId	menu	*	return require('openmw.core').getFormId('template.omwgame', 1)
+core.magic.spells.records	menu	*	local c = require('openmw.core'); local n = 0; for _, r in pairs(c.magic.spells.records) do n = n + 1; local _ = r.id .. r.name end; return n
+core.magic.enchantments.records	menu	*	local c = require('openmw.core'); local n = 0; for _, r in pairs(c.magic.enchantments.records) do n = n + 1; local _ = r.id end; return n
+core.magic.effects.records	menu	*	local c = require('openmw.core'); local n = 0; for _, r in pairs(c.magic.effects.records) do n = n + 1; local _ = r.id .. r.name end; return n
+core.magic.spells.createRecordDraft	menu	*	return require('openmw.core').magic.spells.createRecordDraft({name = 'probe', cost = 1})
+core.stats.Attribute.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').stats.Attribute.records) do n = n + 1; local _ = r.id .. r.name end; return n
+core.stats.Skill.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').stats.Skill.records) do n = n + 1; local _ = r.id .. r.name end; return n
+core.factions.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').factions.records) do n = n + 1; local _ = r.id end; return n
+core.regions.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').regions.records) do n = n + 1; local _ = r.id end; return n
+core.dialogue.topic.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').dialogue.topic.records) do n = n + 1; local _ = r.id end; return n
+core.mwscripts.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').mwscripts.records) do n = n + 1; local _ = r.id end; return n
+core.weather.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core').weather.records) do n = n + 1; local _ = r.recordId end; return n
+core.weather.changeWeather	menu	*	local c = require('openmw.core'); for _, region in pairs(c.regions.records) do return c.weather.changeWeather(region.id, c.weather.records[1]) end; return 'no region'
+core.land.getHeightAt	menu	*	local c = require('openmw.core'); return c.land.getHeightAt(require('openmw.util').vector3(0, 0, 0), 'Esm3ExteriorCell:0:0')
+core.land.getTextureAt	menu	*	local c = require('openmw.core'); return c.land.getTextureAt(require('openmw.util').vector3(0, 0, 0), 'Esm3ExteriorCell:0:0')
+core.sound.isEnabled	menu	*	return require('openmw.core').sound.isEnabled()
+ambient.playSound	menu	*	return require('openmw.ambient').playSound('fire')
+ambient.isSoundPlaying	menu	*	return require('openmw.ambient').isSoundPlaying('fire')
+ambient.stopSound	menu	*	return require('openmw.ambient').stopSound('fire')
+ambient.playSoundFile	menu	*	return require('openmw.ambient').playSoundFile('sound/probe.wav')
+ambient.isSoundFilePlaying	menu	*	return require('openmw.ambient').isSoundFilePlaying('sound/probe.wav')
+ambient.stopSoundFile	menu	*	return require('openmw.ambient').stopSoundFile('sound/probe.wav')
+ambient.streamMusic	menu	*	return require('openmw.ambient').streamMusic('music/probe.mp3')
+ambient.isMusicPlaying	menu	*	return require('openmw.ambient').isMusicPlaying()
+ambient.stopMusic	menu	*	return require('openmw.ambient').stopMusic()
+ambient.say	menu	*	return require('openmw.ambient').say('sound/probe.wav', 'probe')
+ambient.isSayActive	menu	*	return require('openmw.ambient').isSayActive()
+ambient.stopSay	menu	*	return require('openmw.ambient').stopSay()
+input.isIdle	menu	*	return require('openmw.input').isIdle()
+input.isActionPressed	menu	*	local i = require('openmw.input'); return i.isActionPressed(i.ACTION.Use)
+input.isKeyPressed	menu	*	local i = require('openmw.input'); return i.isKeyPressed(i.KEY.A)
+input.isMouseButtonPressed	menu	*	return require('openmw.input').isMouseButtonPressed(1)
+input.getAxisValue	menu	*	local i = require('openmw.input'); return i.getAxisValue(i.CONTROLLER_AXIS.LeftX)
+input.getKeyName	menu	*	local i = require('openmw.input'); return i.getKeyName(i.KEY.A)
+input.getControlSwitch	menu	*	local i = require('openmw.input'); return i.getControlSwitch(i.CONTROL_SWITCH.Controls)
+input.setControlSwitch	menu	*	local i = require('openmw.input'); return i.setControlSwitch(i.CONTROL_SWITCH.Controls, false)
+input.getBooleanActionValue	menu	*	return require('openmw.input').getBooleanActionValue('Use')
+input.getNumberActionValue	menu	*	return require('openmw.input').getNumberActionValue('Run')
+input.activateTrigger	menu	*	return require('openmw.input').activateTrigger('Journal')
+ui.showMessage	menu	*	return require('openmw.ui').showMessage('probe')
+ui.printToConsole	menu	*	local u = require('openmw.ui'); return u.printToConsole('probe', require('openmw.util').color.rgb(1, 1, 1))
+ui.setConsoleMode	menu	*	return require('openmw.ui').setConsoleMode('probe')
+ui.setConsoleSelectedObject	menu	*	return require('openmw.ui').setConsoleSelectedObject(nil)
+ui.screenSize	menu	*	return require('openmw.ui').screenSize()
+ui.getCursorMode	menu	*	return require('openmw.ui').getCursorMode()
+ui.setCursorPosition	menu	*	return require('openmw.ui').setCursorPosition(require('openmw.util').vector2(10, 10))
+ui.getCursorVisible	menu	*	return require('openmw.ui').getCursorVisible()
+ui.create	menu	*	local u = require('openmw.ui'); local e = u.create({layer = 'Windows', type = u.TYPE.Text, props = {text = 'probe'}}); coroutine.yield(); e:destroy(); return e
+ui.create.update	menu	*	local u = require('openmw.ui'); local e = u.create({layer = 'Windows', type = u.TYPE.Text, props = {text = 'probe'}}); e.layout.props.text = 'changed'; e:update(); coroutine.yield(); e:destroy(); return e
+ui.getElements	menu	*	return #require('openmw.ui').getElements()
+ui.updateAll	menu	*	return require('openmw.ui').updateAll()
+ui.texture	menu	*	return require('openmw.ui').texture({path = 'textures/omw_menu_scroll_up.dds'})
+ui._getUiModeStack	menu	*	return table.concat(require('openmw.ui')._getUiModeStack(), ' ')
+ui._getAllUiModes	menu	*	local n = 0; for _ in pairs(require('openmw.ui')._getAllUiModes()) do n = n + 1 end; return n
+ui._setUiModeStack.MainMenu	menu	*	return require('openmw.ui')._setUiModeStack({'MainMenu'})
+ui._setUiModeStack.empty	menu	*	return require('openmw.ui')._setUiModeStack({})
+ui._setUiModeStack.Interface	menu	*	return require('openmw.ui')._setUiModeStack({'Interface'})
+ui._setUiModeStack.Journal	menu	*	return require('openmw.ui')._setUiModeStack({'Journal'})
+ui._setUiModeStack.Rest	menu	*	return require('openmw.ui')._setUiModeStack({'Rest'})
+ui._setUiModeStack.Loading	menu	*	return require('openmw.ui')._setUiModeStack({'Loading'})
+ui._showInteractiveMessage	menu	*	return require('openmw.ui')._showInteractiveMessage('probe', {'OK'})
+core.magic.spells.record	menu	*	local s = require('openmw.core').magic.spells; local r = s.records[1]; return r and s.record(r.id).name
+core.magic.effects.record	menu	*	local s = require('openmw.core').magic.effects; for id in pairs(s.records) do return s.record(id).name end
+core.magic.enchantments.record	menu	*	local s = require('openmw.core').magic.enchantments; local r = s.records[1]; return r and s.record(r.id).id
+core.magic.enchantments.createRecordDraft	menu	*	local c = require('openmw.core'); return c.magic.enchantments.createRecordDraft({type = c.magic.ENCHANTMENT_TYPE.CastOnce, cost = 1, charge = 100})
+core.stats.Attribute.record	menu	*	return require('openmw.core').stats.Attribute.record('strength').name
+core.stats.Skill.record	menu	*	return require('openmw.core').stats.Skill.record('athletics').name
+core.factions.record	menu	*	local s = require('openmw.core').factions; local r = s.records[1]; return r and s.record(r.id).name
+core.regions.record	menu	*	local s = require('openmw.core').regions; local r = s.records[1]; return r and s.record(r.id).name
+core.mwscripts.record	menu	*	local s = require('openmw.core').mwscripts; local r = s.records[1]; return r and s.record(r.id).id
+core.weather.getCurrent	menu	*	return require('openmw.core').weather.getCurrent(nil)
+core.weather.getNext	menu	*	return require('openmw.core').weather.getNext(nil)
+core.weather.getTransition	menu	*	return require('openmw.core').weather.getTransition(nil)
+core.weather.getCurrentMoons	menu	*	return require('openmw.core').weather.getCurrentMoons(nil)
+core.weather.getCurrentStormDirection	menu	*	return require('openmw.core').weather.getCurrentStormDirection(nil)
+core.weather.getCurrentSunLightDirection	menu	*	return require('openmw.core').weather.getCurrentSunLightDirection(nil)
+core.weather.getCurrentSunPercentage	menu	*	return require('openmw.core').weather.getCurrentSunPercentage(nil)
+core.weather.getCurrentSunVisibility	menu	*	return require('openmw.core').weather.getCurrentSunVisibility(nil)
+core.weather.getCurrentWindSpeed	menu	*	return require('openmw.core').weather.getCurrentWindSpeed(nil)
+input.isShiftPressed	menu	*	return require('openmw.input').isShiftPressed()
+input.isCtrlPressed	menu	*	return require('openmw.input').isCtrlPressed()
+input.isAltPressed	menu	*	return require('openmw.input').isAltPressed()
+input.isSuperPressed	menu	*	return require('openmw.input').isSuperPressed()
+input.isControllerButtonPressed	menu	*	local i = require('openmw.input'); return i.isControllerButtonPressed(i.CONTROLLER_BUTTON.A)
+input.getMouseMoveX	menu	*	return require('openmw.input').getMouseMoveX()
+input.getMouseMoveY	menu	*	return require('openmw.input').getMouseMoveY()
+input.getRangeActionValue	menu	*	return require('openmw.input').getRangeActionValue('MoveForward')
+input.registerAction	menu	*	local i = require('openmw.input'); return i.registerAction({key = 'ProbeAction', type = i.ACTION_TYPE.Boolean, l10n = 'Interface', name = '', description = '', defaultValue = false})
+input.bindAction	menu	*	local i = require('openmw.input'); pcall(i.registerAction, {key = 'ProbeBound', type = i.ACTION_TYPE.Boolean, l10n = 'Interface', name = '', description = '', defaultValue = false}); return i.bindAction('ProbeBound', require('openmw.async'):callback(function() return true end), {})
+input.registerActionHandler	menu	*	return require('openmw.input').registerActionHandler('Use', require('openmw.async'):callback(function() end))
+input.registerTrigger	menu	*	return require('openmw.input').registerTrigger({key = 'ProbeTrigger', l10n = 'Interface', name = '', description = ''})
+input.registerTriggerHandler	menu	*	return require('openmw.input').registerTriggerHandler('Journal', require('openmw.async'):callback(function() end))
+input._isControllerMenusEnabled	menu	*	return require('openmw.input')._isControllerMenusEnabled()
+input._isGamepadCursorActive	menu	*	return require('openmw.input')._isGamepadCursorActive()
+input._setGamepadCursorActive	menu	*	return require('openmw.input')._setGamepadCursorActive(false)
+markup.decodeYaml	menu	*	return require('openmw.markup').decodeYaml('a: 1').a
+markup.loadYaml	menu	*	return require('openmw.markup').loadYaml('missing.yaml')
+storage.globalSection	menu	*	return require('openmw.storage').globalSection('ProbeSection'):get('x')
+storage.playerSection	menu	*	local s = require('openmw.storage').playerSection('ProbeSection'); s:set('x', 1); return s:get('x')
+storage.allPlayerSections	menu	*	local n = 0; for _ in pairs(require('openmw.storage').allPlayerSections()) do n = n + 1 end; return n
+ui.content	menu	*	return #require('openmw.ui').content({{type = require('openmw.ui').TYPE.Text}})
+ui.cursor	menu	*	return require('openmw.ui').cursor({name = 'probe', path = 'textures/omw_mouse_emulation_cursor.dds', size = require('openmw.util').vector2(32, 32), hotspot = require('openmw.util').vector2(0, 0)})
+ui.getCursor	menu	*	return require('openmw.ui').getCursor()
+ui.setCursor	menu	*	return require('openmw.ui').setCursor(nil)
+ui.getCursorPosition	menu	*	return require('openmw.ui').getCursorPosition()
+ui.setCursorMode	menu	*	local u = require('openmw.ui'); return u.setCursorMode(u.CursorMode.FREE)
+ui.setCursorVisible	menu	*	return require('openmw.ui').setCursorVisible(true)
+ui.getConsoleMode	menu	*	return require('openmw.ui').getConsoleMode()
+ui.registerSettingsPage	menu	*	local u = require('openmw.ui'); return u.registerSettingsPage({key = 'ProbePage', l10n = 'Interface', name = 'Probe', element = u.create({type = u.TYPE.Text, props = {text = 'probe'}})})
+ui.removeSettingsPage	menu	*	local u = require('openmw.ui'); local p = {key = 'ProbeRemoved', l10n = 'Interface', name = 'Probe', element = u.create({type = u.TYPE.Text, props = {text = 'probe'}})}; u.registerSettingsPage(p); return u.removeSettingsPage(p)
+ui._getAllWindowIds	menu	*	local n = 0; for _ in pairs(require('openmw.ui')._getAllWindowIds()) do n = n + 1 end; return n
+ui._getAllowedWindows	menu	*	local n = 0; for _ in pairs(require('openmw.ui')._getAllowedWindows('Interface')) do n = n + 1 end; return n
+ui._getDefaultFontSize	menu	*	return require('openmw.ui')._getDefaultFontSize()
+ui._getMenuTransparency	menu	*	return require('openmw.ui')._getMenuTransparency()
+ui._isHudVisible	menu	*	return require('openmw.ui')._isHudVisible()
+ui._setHudVisibility	menu	*	return require('openmw.ui')._setHudVisibility(false)
+ui._isWindowVisible	menu	*	return require('openmw.ui')._isWindowVisible('Map')
+ui._setWindowDisabled	menu	*	return require('openmw.ui')._setWindowDisabled('Map', true)
+vfs.fileExists	menu	*	return require('openmw.vfs').fileExists('textures/omw_menu_scroll_up.dds')
+vfs.type	menu	*	return require('openmw.vfs').type(nil)
+vfs.pathsWithPrefix	menu	*	local n = 0; for _ in require('openmw.vfs').pathsWithPrefix('textures') do n = n + 1 end; return n
+vfs.open	menu	*	local f = require('openmw.vfs').open('lua_api_probe/common.lua'); local line = f:read('*l'); f:close(); return line
+vfs.lines	menu	*	local n = 0; for _ in require('openmw.vfs').lines('lua_api_probe/common.lua') do n = n + 1 end; return n

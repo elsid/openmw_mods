@@ -1,0 +1,85 @@
+# Lua API probe
+
+Calls entries of the OpenMW Lua API in states of the game that tests usually keep fixed: no game, a failed load, a
+dead player, the main menu over a running game, a new game or a load requested in the same frame. Each call is a
+*cell*: a context, a state and a piece of Lua. The probe records for each cell whether the call returned, raised a Lua
+error, crashed openmw or hung it, and whether the game still runs afterwards. Its other mode lists the *surface*: every
+name a script context can reach from the packages it can require.
+
+Uses [example-suite](https://gitlab.com/OpenMW/example-suite) content or any other; no Morrowind data is needed.
+
+## Cells
+
+A table of cells is a TSV file with the columns `id`, `context`, `state` and `code`; lines starting with `#` are
+comments. `context` is `menu`, `global` or `player`. `state` is one of:
+
+| State | Set up by the menu script before the cell |
+|---|---|
+| `noGame` | nothing: the main menu at startup; only the first cell of an openmw process can have it |
+| `failedLoad` | a new game, a save, its load and its deletion in one frame: the main menu after a failed load, with its error box |
+| `running` | a new game |
+| `deadPlayer` | a new game, the player's health set to 0 by a global script, until the menu state is `Ended` |
+| `mainMenuOverGame` | a new game, then the UI mode stack set to `MainMenu` |
+| `newGameRequested` | a new game, then another one requested; the cell runs in the same frame |
+| `loadRequested` | a new game, a save, then its load requested; the cell runs in the same frame |
+
+or a comma-separated list of them, or `*` for all of them (for `global` and `player` cells, all states with a game).
+`code` is the body of a Lua `function(probe)` run in the context once the state is set up; what it returns or raises is
+recorded. It may yield to let frames pass. `probe.context` is the context name, and in global and player cells
+`probe.player` is the player (a `GameObject` or `self`). The Lua sandbox of OpenMW has no `load`, so the runner writes
+the cells into a Lua module, `probe_config.lua`, that the scripts of the mod `require`. Example:
+
+```
+id	context	state	code
+menu.saveGame	menu	*	return require('openmw.menu').saveGame('probe')
+ui._setUiModeStack.Interface	menu	noGame,failedLoad	return require('openmw.ui')._setUiModeStack({'Interface'})
+types.Actor.getSelectedSpell	global	running	return require('openmw.types').Actor.getSelectedSpell(probe.player)
+```
+
+`cells/menu_states.tsv` calls every function of the packages a menu script can require, with valid arguments.
+
+After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
+time advances during one more second (`Running advancing`, `NoGame still`, ...). For each context and state
+the runner adds a baseline cell with no code; a cell whose record differs from its baseline is listed: the call
+may have left the game paused or ended it.
+
+## Running
+
+Needs Python 3.10 or newer with `click`, and a virtual X server such as `xvfb-run` (the window opens there). With
+example-suite:
+
+```
+xvfb-run -a -s '-screen 0 640x480x24' python3 run_lua_api_probe.py cells \
+    --openmw <openmw> --config <example-suite> \
+    --data <example-suite>/game_template/data --data <example-suite>/the_hub/data \
+    --data <example-suite>/example_animated_creature/data \
+    --content template.omwgame --content landracer.omwaddon --content the_hub.omwaddon \
+    --cells cells/menu_states.tsv --output lua_api_probe_output
+```
+
+`--config <example-suite>` adds the `settings.cfg` of example-suite as a config layer. `--state`, `--context` and
+`--id_filter REGEX` choose cells. Each openmw gets its own directory under `<output>/runs/` with its `openmw.cfg`,
+`settings.cfg`, user data, `openmw.log` and output, so saves the cells make or delete stay there. `results.tsv` has
+one row per cell: `result` is `returned`, `error`, `crash`, `hang`, `not_run` (a global or player cell got no answer,
+e.g. because the game is paused), `setup_failed` or `lost` (openmw died outside of a cell); `detail` holds the values,
+the error, or the signal and frames. A summary of the crashes, hangs and differences from the baselines is printed.
+
+- `--batch N` (default 1) runs up to N cells of one state in one openmw and sets the state up again before each one:
+  faster, but a cell can leave something behind for the next one. A crash or hang ends a batch; its remaining cells
+  run in a new openmw.
+- openmw runs with its crash catcher off. On an AddressSanitizer build (`ASAN_OPTIONS` from the environment) the
+  report gives the frames of a crash. Otherwise a crashed cell runs once more with the crash catcher on and
+  `OPENMW_DEBUGINFOD=OFF`, and the frames below the signal handler in its `openmw-crash.log` are recorded
+  (`--no_crash_frames` skips that).
+- `--timeout` (default 60 seconds without output) is what counts as a hang.
+
+The surface:
+
+```
+xvfb-run -a -s '-screen 0 640x480x24' python3 run_lua_api_probe.py surface --openmw <openmw> ... --output surface_output
+```
+
+writes `surface.tsv`: context (`load`, `menu`, `global`, `player`), name and type, one row each, sorted. Names are
+found by iterating the package tables, so they include internal names starting with `_`; methods of userdata types
+(objects, records, UI elements) can't be iterated and are missing. Two files from two engine versions show with
+`diff` what changed.

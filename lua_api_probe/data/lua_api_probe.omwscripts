@@ -1,0 +1,4 @@
+MENU: lua_api_probe/menu.lua
+GLOBAL: lua_api_probe/global.lua
+PLAYER: lua_api_probe/player.lua
+LOAD: lua_api_probe/load.lua
