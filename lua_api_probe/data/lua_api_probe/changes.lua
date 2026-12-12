@@ -52,6 +52,9 @@ M.global = {
         end
         core.weather.changeWeather(region, records[#records])
     end,
+    teleportPlayer = function(player)
+        player:teleport(player.cell, player.position + require('openmw.util').vector3(10, 0, 0))
+    end,
     mwscriptGlobals = function(player)
         local variables = require('openmw.world').mwscript.getGlobalVariables(player)
         for name in pairs(variables) do
@@ -124,6 +127,26 @@ M.player = {
         end
         local known = types.Actor.spells(self)[selected.id] ~= nil
         return string.format('selected %s, known %s', selected.id, tostring(known))
+    end,
+    healthWrongType = function(self)
+        local ok, err = pcall(function()
+            require('openmw.types').Actor.stats.dynamic.health(self).current = 'x'
+        end)
+        return tostring(ok) .. ' ' .. tostring(err)
+    end,
+    health50 = function(self)
+        require('openmw.types').Actor.stats.dynamic.health(self).current = 50
+    end,
+    uiCreateOnTeleport = function(_, hooks)
+        hooks.onTeleported = function()
+            local ui = require('openmw.ui')
+            ui.create({ layer = 'Windows', type = ui.TYPE.Text, props = { text = 'teleported' } })
+        end
+    end,
+    healthOnTeleport = function(self, hooks)
+        hooks.onTeleported = function()
+            require('openmw.types').Actor.stats.dynamic.health(self).current = 40
+        end
     end,
     removeSelectedSpell = function(self)
         local types = require('openmw.types')
@@ -244,6 +267,15 @@ M.npc = {
         end
         table.sort(names)
         return table.concat(names, ' ')
+    end,
+    landQueriesOnSave = function(_, _, hooks)
+        hooks.onSave = function()
+            local core = require('openmw.core')
+            local util = require('openmw.util')
+            for x = 100, 700 do
+                pcall(core.land.getHeightAt, util.vector3(0, 0, 0), string.format('Esm3ExteriorCell:%d:0', x))
+            end
+        end
     end,
     werewolf = function(self)
         require('openmw.types').NPC.setWerewolf(self, true)

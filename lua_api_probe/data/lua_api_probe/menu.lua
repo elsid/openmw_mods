@@ -215,7 +215,8 @@ local function runCells()
         else
             if cell.context == 'menu' then
                 common.runCell(cell, helpers)
-            else
+            elseif cell.context ~= 'load' then
+                -- The load script ran the load cells at startup.
                 runRemoteCell(index, cell)
             end
             watch(cell)

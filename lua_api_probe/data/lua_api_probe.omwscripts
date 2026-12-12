@@ -3,3 +3,5 @@ GLOBAL: lua_api_probe/global.lua
 PLAYER: lua_api_probe/player.lua
 LOAD: lua_api_probe/load.lua
 CUSTOM: lua_api_probe/local.lua
+CUSTOM: lua_api_probe/bad_return.lua
+CUSTOM: lua_api_probe/bad_handlers.lua

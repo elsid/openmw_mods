@@ -23,7 +23,7 @@ STATES = ('noGame', 'failedLoad', 'running', 'deadPlayer', 'mainMenuOverGame', '
 STATES_WITHOUT_GAME = ('noGame', 'failedLoad')
 # The state at startup: a process can be in it only once, for its first cell.
 FIRST_ONLY_STATES = ('noGame',)
-CONTEXTS = ('menu', 'global', 'player')
+CONTEXTS = ('menu', 'global', 'player', 'load')
 ASAN_ERROR = re.compile(r'ERROR: AddressSanitizer: (\S+)')
 ASAN_FRAME = re.compile(r'^\s*#\d+ 0x[0-9a-f]+ in (\S+)')
 GDB_FRAME = re.compile(r'^#\d+\s+(?:0x[0-9a-f]+ in )?(\S+)')
@@ -60,6 +60,8 @@ def read_cells(path, states, contexts, id_filter):
             context = row['context']
             if context not in CONTEXTS:
                 sys.exit(f'{path}: unknown context {context!r} of {row["id"]!r}')
+            if context == 'load' and row['state'] != 'noGame':
+                sys.exit(f'{path}: load cells run at startup, their state must be noGame: {row["id"]!r}')
             if row['state'] == '*':
                 row_states = [v for v in STATES if context == 'menu' or v not in STATES_WITHOUT_GAME]
             else:

@@ -29,6 +29,9 @@ local helpers = {
     snapshot = function()
         return snapshot.global(world.players[1])
     end,
+    playerHealth = function()
+        return types.Actor.stats.dynamic.health(world.players[1]).current
+    end,
     -- An NPC made like the player, with a dagger, local.lua and a spell, and a chest, next to the player; once per
     -- game.
     spawnNpc = function()

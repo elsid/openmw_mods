@@ -7,6 +7,9 @@ local snapshot = require('lua_api_probe.snapshot')
 
 local runner = nil
 
+-- Functions changes.player may set to run in engine handlers of this script.
+local hooks = {}
+
 -- Helpers a menu cell calls with probe.global('player.<name>', data), through the global script.
 local helpers = {
     snapshot = function()
@@ -17,7 +20,7 @@ local helpers = {
         if change == nil then
             error('unknown player change ' .. tostring(name))
         end
-        return change(self)
+        return change(self, hooks)
     end,
 }
 
@@ -29,6 +32,11 @@ end
 
 return {
     engineHandlers = {
+        onTeleported = function()
+            if hooks.onTeleported ~= nil then
+                hooks.onTeleported()
+            end
+        end,
         onFrame = function()
             if runner == nil then
                 return
