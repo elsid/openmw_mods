@@ -42,7 +42,7 @@ CHECK_STATE = re.compile(r'CHECK stance=(\S+) camera=(\S+)')
     help='Value of [Video] antialiasing. Repeatable.',
 )
 @click.option('--resolution', default='1280x720', show_default=True, help='Size of the game window.')
-@click.option('--cell', default='Seyda Neen, Census and Excise Office', show_default=True, help='Cell to start in.')
+@click.option('--cell', default="Seyda Neen, Arrille's Tradehouse", show_default=True, help='Cell to start in.')
 @click.option(
     '--morrowind',
     type=click.Path(exists=True, file_okay=False, path_type=pathlib.Path),
