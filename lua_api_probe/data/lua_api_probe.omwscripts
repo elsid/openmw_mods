@@ -5,3 +5,4 @@ LOAD: lua_api_probe/load.lua
 CUSTOM: lua_api_probe/local.lua
 CUSTOM: lua_api_probe/bad_return.lua
 CUSTOM: lua_api_probe/bad_handlers.lua
+CUSTOM: lua_api_probe/kill_self.lua

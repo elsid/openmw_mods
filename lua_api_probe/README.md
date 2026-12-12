@@ -69,7 +69,12 @@ surface with 26 classes of wrong values (`fuzz.lua`). `ui_modes.tsv` adds every 
 callbacks raise errors, yield or change what they handle, reaches the Lua memory limit and uses values made in
 collected coroutines; `persistence.tsv` checks what a save and its load keep, with values of every kind returned from
 `onSave`; `repeat.tsv` repeats calls thousands of times; `random.tsv` makes random calls with random arguments
-(`random.lua`). The sandbox has no `collectgarbage`: cells that need a collection make garbage until one is likely.
+(`random.lua`). `kinds.tsv` calls every function of each `types` package on an object of every kind (`kinds.lua`:
+one of each type the content has records of, a dead creature, a disabled item, items in a container and an
+inventory, the player, a removed object) and sets every UI property and external value of each widget type to values
+of every kind (`widgets.lua`). `order.tsv` puts a deferred and an immediate call on one target into one frame, makes
+calls twice in one frame and repeats operations that failed, among them loads of the saves given with `--user_file`
+in the save directory `damaged`. The sandbox has no `collectgarbage`: cells that need a collection make garbage until one is likely.
 
 These tables use example-suite ids. `morrowind.tsv` needs Morrowind content (`Morrowind.esm`, `Tribunal.esm`,
 `Bloodmoon.esm` and the fallbacks of `Morrowind.ini` in an `openmw.cfg` given with `--config`): character generation,
@@ -116,7 +121,7 @@ such new lines. A summary of the crashes, hangs and differences from the baselin
   (`--no_crash_frames` skips that).
 - `--timeout` (default 60 seconds without output) is what counts as a hang.
 - `--user_file NAME=PATH` copies a file to `NAME` in the directory of each run (its user config and user data) before
-  openmw starts: a damaged `player_storage.bin` or `global_storage.bin`, a save under `saves/`. Repeatable.
+  openmw starts: a damaged `player_storage.bin` or `global_storage.bin`, a save under `userdata/saves/`. Repeatable.
 
 The surface:
 
