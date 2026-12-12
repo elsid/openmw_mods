@@ -363,6 +363,12 @@ def rerun_for_crash_frames(cell, setup, run_dir):
 
 def write_results(cells, results, path):
     baselines = {k: v.after for k, v in results.items() if k.startswith('baseline:')}
+    baseline_logged = {k: set(v.logged_errors) for k, v in results.items() if k.startswith('baseline:')}
+
+    def new_logged(cell, result):
+        known = baseline_logged.get(f'baseline:{cell.context}@{cell.state}', set())
+        return [v for v in result.logged_errors if v not in known]
+
     with open(path, 'w', newline='') as stream:
         writer = csv.writer(
             stream, delimiter='\t', lineterminator='\n', quoting=csv.QUOTE_NONE, quotechar=None, escapechar='\\'
@@ -373,7 +379,10 @@ def write_results(cells, results, path):
         for cell in cells:
             result = results.get(cell.id, CellResult())
             baseline = baselines.get(f'baseline:{cell.context}@{cell.state}', '')
-            logged = f'{len(result.logged_errors)}: {result.logged_errors[0]}' if result.logged_errors else ''
+            logged = ''
+            if result.logged_errors:
+                new = new_logged(cell, result)
+                logged = f'{len(result.logged_errors)}, {len(new)} new' + (f': {new[0]}' if new else '')
             writer.writerow(
                 [
                     cell.id,
@@ -401,8 +410,9 @@ def write_results(cells, results, path):
             print(f'{result.result.upper()}\t{cell.id}\t{result.detail}')
         elif not cell.id.startswith('baseline:') and baseline and result.after and result.after != baseline:
             print(f'AFTER\t{cell.id}\t{result.after} (baseline: {baseline})')
-        if result.logged_errors:
-            print(f'LOGGED\t{cell.id}\t{result.logged_errors[0]}')
+        new = new_logged(cell, result)
+        if new and not cell.id.startswith('baseline:'):
+            print(f'LOGGED\t{cell.id}\t{len(new)} lines not in the baseline, first: {new[0]}')
     print(f'Results: {path}')
 
 

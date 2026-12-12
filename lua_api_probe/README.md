@@ -62,7 +62,8 @@ and compares snapshots before and after. `candidates.tsv` holds single cells for
 value of the wrong kind, a pair of calls in one frame, a handler that calls back into the engine. `bad_return.lua` and
 `bad_handlers.lua` are custom scripts that return a userdata where a table is expected. `walks.tsv` runs random walks over
 the menu API (`walk.lua`): new games, saves, loads, loads of a save deleted in the same frame, deletions and the
-player's death, checked against a model of the menu state and the number of saves.
+player's death, checked against a model of the menu state and the number of saves. `arguments.tsv` calls every package function of the
+surface with 26 classes of wrong values (`fuzz.lua`).
 
 After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
 time advances during one more second (`Running advancing`, `NoGame still`, ...). For each context and state
@@ -89,7 +90,8 @@ xvfb-run -a -s '-screen 0 640x480x24' python3 run_lua_api_probe.py cells \
 one row per cell: `result` is `returned`, `error`, `crash`, `hang`, `not_run` (a global or player cell got no answer,
 e.g. because the game is paused), `setup_failed` or `lost` (openmw died outside of a cell); `detail` holds the values,
 the error, or the signal and frames. `logged_errors` counts the error lines (`Lua error` and every line logged at
-level E) printed during the cell. A summary of the crashes, hangs and differences from the baselines is printed.
+level E) printed during the cell and how many of them its baseline cell didn't print; the summary lists cells with
+such new lines. A summary of the crashes, hangs and differences from the baselines is printed.
 
 - `--batch N` (default 1) runs up to N cells of one state in one openmw and sets the state up again before each one:
   faster, but a cell can leave something behind for the next one. A crash or hang ends a batch; its remaining cells
