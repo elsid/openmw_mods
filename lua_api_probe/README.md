@@ -60,7 +60,9 @@ inventory, ...) across an event that may free what it points to and then uses it
 compares snapshots across a new game, a load or a failed load (run with `--batch 1`); `subjects.tsv` makes an NPC act
 and compares snapshots before and after. `candidates.tsv` holds single cells for suspicions read from the engine's code: a
 value of the wrong kind, a pair of calls in one frame, a handler that calls back into the engine. `bad_return.lua` and
-`bad_handlers.lua` are custom scripts that return a userdata where a table is expected.
+`bad_handlers.lua` are custom scripts that return a userdata where a table is expected. `walks.tsv` runs random walks over
+the menu API (`walk.lua`): new games, saves, loads, loads of a save deleted in the same frame, deletions and the
+player's death, checked against a model of the menu state and the number of saves.
 
 After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
 time advances during one more second (`Running advancing`, `NoGame still`, ...). For each context and state
