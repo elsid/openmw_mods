@@ -153,7 +153,7 @@ def write_run_config(run_dir, setup, mode, cells):
         '[Lua]\nlua profiler = true\nmemory limit = 268435456\n'
     )
     for name, source in setup.user_files:
-        target = run_dir / 'userdata' / name
+        target = run_dir / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
 
@@ -513,8 +513,8 @@ def main():
     '--user_file',
     'user_files',
     multiple=True,
-    help='NAME=PATH: copy PATH to NAME in the user data of each run before openmw starts, e.g. a damaged '
-    'player_storage.bin. Repeatable.',
+    help='NAME=PATH: copy PATH to NAME in the directory of each run (its user config and user data) before openmw '
+    'starts, e.g. a damaged player_storage.bin. Repeatable.',
 )
 @click.option(
     '--crash_frames/--no_crash_frames',
