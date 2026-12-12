@@ -40,7 +40,7 @@ core.weather.records	menu	*	local n = 0; for _, r in pairs(require('openmw.core'
 core.weather.changeWeather	menu	*	local c = require('openmw.core'); for _, region in pairs(c.regions.records) do return c.weather.changeWeather(region.id, c.weather.records[1]) end; return 'no region'
 core.land.getHeightAt	menu	*	local c = require('openmw.core'); return c.land.getHeightAt(require('openmw.util').vector3(0, 0, 0), 'Esm3ExteriorCell:0:0')
 core.land.getTextureAt	menu	*	local c = require('openmw.core'); return c.land.getTextureAt(require('openmw.util').vector3(0, 0, 0), 'Esm3ExteriorCell:0:0')
-core.sound.isEnabled	menu	*	return require('openmw.core').sound.isEnabled()
+# core.sound: not in the menu context; menu scripts play sounds through openmw.ambient.
 ambient.playSound	menu	*	return require('openmw.ambient').playSound('fire')
 ambient.isSoundPlaying	menu	*	return require('openmw.ambient').isSoundPlaying('fire')
 ambient.stopSound	menu	*	return require('openmw.ambient').stopSound('fire')
@@ -61,9 +61,9 @@ input.getAxisValue	menu	*	local i = require('openmw.input'); return i.getAxisVal
 input.getKeyName	menu	*	local i = require('openmw.input'); return i.getKeyName(i.KEY.A)
 input.getControlSwitch	menu	*	local i = require('openmw.input'); return i.getControlSwitch(i.CONTROL_SWITCH.Controls)
 input.setControlSwitch	menu	*	local i = require('openmw.input'); return i.setControlSwitch(i.CONTROL_SWITCH.Controls, false)
-input.getBooleanActionValue	menu	*	return require('openmw.input').getBooleanActionValue('Use')
-input.getNumberActionValue	menu	*	return require('openmw.input').getNumberActionValue('Run')
-input.activateTrigger	menu	*	return require('openmw.input').activateTrigger('Journal')
+input.getBooleanActionValue	menu	running,deadPlayer,mainMenuOverGame,newGameRequested,loadRequested	return require('openmw.input').getBooleanActionValue('Use')
+input.getNumberActionValue	menu	running,deadPlayer,mainMenuOverGame,newGameRequested,loadRequested	return require('openmw.input').getNumberActionValue('Zoom3rdPerson')
+input.activateTrigger	menu	running,deadPlayer,mainMenuOverGame,newGameRequested,loadRequested	return require('openmw.input').activateTrigger('Journal')
 ui.showMessage	menu	*	return require('openmw.ui').showMessage('probe')
 ui.printToConsole	menu	*	local u = require('openmw.ui'); return u.printToConsole('probe', require('openmw.util').color.rgb(1, 1, 1))
 ui.setConsoleMode	menu	*	return require('openmw.ui').setConsoleMode('probe')
@@ -87,7 +87,7 @@ ui._setUiModeStack.Rest	menu	*	return require('openmw.ui')._setUiModeStack({'Res
 ui._setUiModeStack.Loading	menu	*	return require('openmw.ui')._setUiModeStack({'Loading'})
 ui._showInteractiveMessage	menu	*	return require('openmw.ui')._showInteractiveMessage('probe', {'OK'})
 core.magic.spells.record	menu	*	local s = require('openmw.core').magic.spells; local r = s.records[1]; return r and s.record(r.id).name
-core.magic.effects.record	menu	*	local s = require('openmw.core').magic.effects; for id in pairs(s.records) do return s.record(id).name end
+core.magic.effects.record	menu	*	local s = require('openmw.core').magic.effects; for _, r in pairs(s.records) do return s.record(r.id).name end
 core.magic.enchantments.record	menu	*	local s = require('openmw.core').magic.enchantments; local r = s.records[1]; return r and s.record(r.id).id
 core.magic.enchantments.createRecordDraft	menu	*	local c = require('openmw.core'); return c.magic.enchantments.createRecordDraft({type = c.magic.ENCHANTMENT_TYPE.CastOnce, cost = 1, charge = 100})
 core.stats.Attribute.record	menu	*	return require('openmw.core').stats.Attribute.record('strength').name
@@ -95,15 +95,7 @@ core.stats.Skill.record	menu	*	return require('openmw.core').stats.Skill.record(
 core.factions.record	menu	*	local s = require('openmw.core').factions; local r = s.records[1]; return r and s.record(r.id).name
 core.regions.record	menu	*	local s = require('openmw.core').regions; local r = s.records[1]; return r and s.record(r.id).name
 core.mwscripts.record	menu	*	local s = require('openmw.core').mwscripts; local r = s.records[1]; return r and s.record(r.id).id
-core.weather.getCurrent	menu	*	return require('openmw.core').weather.getCurrent(nil)
-core.weather.getNext	menu	*	return require('openmw.core').weather.getNext(nil)
-core.weather.getTransition	menu	*	return require('openmw.core').weather.getTransition(nil)
-core.weather.getCurrentMoons	menu	*	return require('openmw.core').weather.getCurrentMoons(nil)
-core.weather.getCurrentStormDirection	menu	*	return require('openmw.core').weather.getCurrentStormDirection(nil)
-core.weather.getCurrentSunLightDirection	menu	*	return require('openmw.core').weather.getCurrentSunLightDirection(nil)
-core.weather.getCurrentSunPercentage	menu	*	return require('openmw.core').weather.getCurrentSunPercentage(nil)
-core.weather.getCurrentSunVisibility	menu	*	return require('openmw.core').weather.getCurrentSunVisibility(nil)
-core.weather.getCurrentWindSpeed	menu	*	return require('openmw.core').weather.getCurrentWindSpeed(nil)
+# core.weather.get*: each needs a cell object, which a menu script cannot get; called from global cells.
 input.isShiftPressed	menu	*	return require('openmw.input').isShiftPressed()
 input.isCtrlPressed	menu	*	return require('openmw.input').isCtrlPressed()
 input.isAltPressed	menu	*	return require('openmw.input').isAltPressed()
@@ -111,12 +103,12 @@ input.isSuperPressed	menu	*	return require('openmw.input').isSuperPressed()
 input.isControllerButtonPressed	menu	*	local i = require('openmw.input'); return i.isControllerButtonPressed(i.CONTROLLER_BUTTON.A)
 input.getMouseMoveX	menu	*	return require('openmw.input').getMouseMoveX()
 input.getMouseMoveY	menu	*	return require('openmw.input').getMouseMoveY()
-input.getRangeActionValue	menu	*	return require('openmw.input').getRangeActionValue('MoveForward')
+input.getRangeActionValue	menu	running,deadPlayer,mainMenuOverGame,newGameRequested,loadRequested	return require('openmw.input').getRangeActionValue('MoveForward')
 input.registerAction	menu	*	local i = require('openmw.input'); return i.registerAction({key = 'ProbeAction', type = i.ACTION_TYPE.Boolean, l10n = 'Interface', name = '', description = '', defaultValue = false})
 input.bindAction	menu	*	local i = require('openmw.input'); pcall(i.registerAction, {key = 'ProbeBound', type = i.ACTION_TYPE.Boolean, l10n = 'Interface', name = '', description = '', defaultValue = false}); return i.bindAction('ProbeBound', require('openmw.async'):callback(function() return true end), {})
-input.registerActionHandler	menu	*	return require('openmw.input').registerActionHandler('Use', require('openmw.async'):callback(function() end))
+input.registerActionHandler	menu	running,deadPlayer,mainMenuOverGame,newGameRequested,loadRequested	return require('openmw.input').registerActionHandler('Use', require('openmw.async'):callback(function() end))
 input.registerTrigger	menu	*	return require('openmw.input').registerTrigger({key = 'ProbeTrigger', l10n = 'Interface', name = '', description = ''})
-input.registerTriggerHandler	menu	*	return require('openmw.input').registerTriggerHandler('Journal', require('openmw.async'):callback(function() end))
+input.registerTriggerHandler	menu	running,deadPlayer,mainMenuOverGame,newGameRequested,loadRequested	return require('openmw.input').registerTriggerHandler('Journal', require('openmw.async'):callback(function() end))
 input._isControllerMenusEnabled	menu	*	return require('openmw.input')._isControllerMenusEnabled()
 input._isGamepadCursorActive	menu	*	return require('openmw.input')._isGamepadCursorActive()
 input._setGamepadCursorActive	menu	*	return require('openmw.input')._setGamepadCursorActive(false)

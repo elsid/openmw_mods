@@ -36,7 +36,8 @@ ui._setUiModeStack.Interface	menu	noGame,failedLoad	return require('openmw.ui').
 types.Actor.getSelectedSpell	global	running	return require('openmw.types').Actor.getSelectedSpell(probe.player)
 ```
 
-`cells/menu_states.tsv` calls every function of the packages a menu script can require, with valid arguments.
+`cells/menu_states.tsv` calls every function of the packages a menu script can require, with valid arguments, except
+the two `quit`s and the `core.weather` getters, which need a cell object that a menu script cannot get.
 
 After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
 time advances during one more second (`Running advancing`, `NoGame still`, ...). For each context and state
