@@ -39,6 +39,26 @@ types.Actor.getSelectedSpell	global	running	return require('openmw.types').Actor
 `cells/menu_states.tsv` calls every function of the packages a menu script can require, with valid arguments, except
 the two `quit`s and the `core.weather` getters, which need a cell object that a menu script cannot get.
 
+Helpers a cell gets as `probe`, besides `context` and `player`: `probe.frames(n)`, and `probe.note(text)`, which
+writes a line of any length to `notes.tsv`. Menu cells also get events and checks that span contexts:
+
+- `probe.newGame()`, `probe.save(description)` (returns dir and slot), `probe.load()` (a save and its load),
+  `probe.loadSlot(dir, slot)`, `probe.failLoad()` (a save, its load and its deletion), `probe.killPlayer()`;
+- `probe.global(name, data)`: a helper of `global.lua` (`createSpell`, `createEnchantment`, `spawnNpc`, ...) and its
+  result;
+- `probe.change(context, name)`: a change of the session from `changes.lua`, made in the global or player context;
+- `probe.npc(name)`: an action of `changes.lua` run by the local script of an NPC next to the player (created like the
+  player, from a new record, with a dagger and a spell; a chest stands next to it);
+- `probe.snapshot()`: everything the menu, global and player contexts read about the session (every `get`/`is`
+  function of their packages with no argument or the player, control switches, weather, mwscript globals, ...;
+  values that change by themselves are left out), and `probe.diff(before, after)`, which notes each difference and
+  returns their number and names.
+
+The tables besides `menu_states.tsv`: `lifetime.tsv` keeps a value (a record, a file, a UI element, an object, an
+inventory, ...) across an event that may free what it points to and then uses it; `leftovers.tsv` makes a change and
+compares snapshots across a new game, a load or a failed load (run with `--batch 1`); `subjects.tsv` makes an NPC act
+and compares snapshots before and after.
+
 After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
 time advances during one more second (`Running advancing`, `NoGame still`, ...). For each context and state
 the runner adds a baseline cell with no code; a cell whose record differs from its baseline is listed: the call
@@ -63,7 +83,8 @@ xvfb-run -a -s '-screen 0 640x480x24' python3 run_lua_api_probe.py cells \
 `settings.cfg`, user data, `openmw.log` and output, so saves the cells make or delete stay there. `results.tsv` has
 one row per cell: `result` is `returned`, `error`, `crash`, `hang`, `not_run` (a global or player cell got no answer,
 e.g. because the game is paused), `setup_failed` or `lost` (openmw died outside of a cell); `detail` holds the values,
-the error, or the signal and frames. A summary of the crashes, hangs and differences from the baselines is printed.
+the error, or the signal and frames. `logged_errors` counts the error lines (`Lua error` and every line logged at
+level E) printed during the cell. A summary of the crashes, hangs and differences from the baselines is printed.
 
 - `--batch N` (default 1) runs up to N cells of one state in one openmw and sets the state up again before each one:
   faster, but a cell can leave something behind for the next one. A crash or hang ends a batch; its remaining cells

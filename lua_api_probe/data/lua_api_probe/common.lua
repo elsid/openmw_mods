@@ -39,8 +39,12 @@ local function packResults(ok, ...)
 end
 
 -- Runs cell.run(helpers) and prints one PROBE_RESULT line: returned with the values, or error with the message.
+-- helpers.note(text) prints a PROBE_NOTE line of any length for the cell.
 -- The cell may yield: it runs inside the coroutine of its context.
 function M.runCell(cell, helpers)
+    helpers.note = function(text)
+        print('PROBE_NOTE', cell.id, (tostring(text):gsub('[\t\r\n]+', ' ')))
+    end
     local ok, count, values = packResults(pcall(cell.run, helpers))
     if ok then
         print('PROBE_RESULT', cell.id, 'returned', formatValues(count, values))

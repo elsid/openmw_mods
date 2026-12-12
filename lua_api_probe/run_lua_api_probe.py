@@ -18,6 +18,7 @@ import click
 
 HERE = pathlib.Path(__file__).resolve().parent
 MOD_DATA = HERE / 'data'
+ERROR_LINE = re.compile(r'^\[\d\d:\d\d:\d\d\.\d{3} E\] ')
 STATES = ('noGame', 'failedLoad', 'running', 'deadPlayer', 'mainMenuOverGame', 'newGameRequested', 'loadRequested')
 STATES_WITHOUT_GAME = ('noGame', 'failedLoad')
 # The state at startup: a process can be in it only once, for its first cell.
@@ -43,6 +44,7 @@ class CellResult:
     detail: str = ''
     after: str = ''
     logged_errors: list = dataclasses.field(default_factory=list)
+    notes: list = dataclasses.field(default_factory=list)
     run: str = ''
 
 
@@ -290,12 +292,15 @@ def parse_output(output, results):
             cell_result = results.setdefault(parts[0], CellResult())
             cell_result.result = parts[1]
             cell_result.detail = parts[2] if len(parts) > 2 else ''
+        elif 'PROBE_NOTE' in line:
+            parts = field(line, 'PROBE_NOTE')
+            results.setdefault(parts[0], CellResult()).notes.append('\t'.join(parts[1:]))
         elif 'PROBE_AFTER' in line:
             parts = field(line, 'PROBE_AFTER')
             results.setdefault(parts[0], CellResult()).after = ' '.join(parts[1:])
         elif 'PROBE_DONE' in line:
             started = None
-        elif 'Lua error' in line and started is not None:
+        elif started is not None and ('Lua error' in line or ERROR_LINE.match(line)):
             results[started].logged_errors.append(line.split('] ', 1)[-1].strip())
     return started
 
@@ -380,6 +385,11 @@ def write_results(cells, results, path):
                     result.run,
                 ]
             )
+    with open(path.with_name('notes.tsv'), 'w') as stream:
+        stream.write('id\tnote\n')
+        for cell in cells:
+            for note in results.get(cell.id, CellResult()).notes:
+                stream.write(f'{cell.id}\t{note}\n')
     counts = collections.Counter(results.get(v.id, CellResult()).result for v in cells)
     print('results: ' + ', '.join(f'{v} {k}' for k, v in sorted(counts.items())))
     for cell in cells:

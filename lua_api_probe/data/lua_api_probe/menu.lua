@@ -2,6 +2,7 @@ local core = require('openmw.core')
 local menu = require('openmw.menu')
 local ui = require('openmw.ui')
 local common = require('lua_api_probe.common')
+local snapshot = require('lua_api_probe.snapshot')
 
 local config = common.config
 local finishedCells = {}
@@ -57,6 +58,93 @@ local function save(description)
     error('save is not found: ' .. description)
 end
 
+local function load(dir, slot)
+    menu.loadGame(dir, slot)
+    frames(5)
+    expectState(menu.STATE.Running, 'load')
+    frames(2)
+end
+
+local function failLoad()
+    local dir, slot = save('probe failed load')
+    menu.loadGame(dir, slot)
+    menu.deleteGame(dir, slot)
+    coroutine.yield()
+    expectState(menu.STATE.NoGame, 'failed load')
+    frames(2)
+end
+
+local function killPlayer()
+    core.sendGlobalEvent('probeKillPlayer')
+    expectState(menu.STATE.Ended, 'killed player')
+end
+
+local globalResults = {}
+local nextGlobalToken = 0
+
+-- Runs the helper of global.lua with that name in the global context and returns its result.
+local function callGlobal(name, data)
+    nextGlobalToken = nextGlobalToken + 1
+    local token = nextGlobalToken
+    core.sendGlobalEvent('probeGlobalHelper', { name = name, data = data, token = token })
+    if not waitFor(function() return globalResults[token] ~= nil end, 600) then
+        error('no answer from the global helper ' .. name)
+    end
+    local result = globalResults[token]
+    globalResults[token] = nil
+    if result.error ~= nil then
+        error(result.error)
+    end
+    return result.value
+end
+
+-- What menu cells get as probe: the events a value can be kept across.
+local helpers = {
+    context = 'menu',
+    frames = frames,
+    newGame = startNewGame,
+    save = save,
+    load = function()
+        load(save('probe load'))
+    end,
+    failLoad = failLoad,
+    killPlayer = killPlayer,
+    global = callGlobal,
+    loadSlot = load,
+}
+
+-- Everything the menu, global and player contexts can read about the session; the global and player parts only
+-- while a game runs.
+function helpers.snapshot()
+    local values = snapshot.menu()
+    if menu.getState() ~= menu.STATE.NoGame then
+        for _, name in ipairs({ 'snapshot', 'player.snapshot' }) do
+            for key, value in pairs(callGlobal(name)) do
+                values[key] = value
+            end
+        end
+    end
+    return values
+end
+
+-- Prints a note per differing key; returns their number and names.
+function helpers.diff(before, after)
+    return snapshot.diff(before, after, helpers.note)
+end
+
+-- Runs the action of changes.npc with that name on an NPC next to the player, spawned on the first call in a game.
+function helpers.npc(name)
+    if callGlobal('spawnNpc') then
+        frames(5)
+    end
+    return callGlobal('npc.' .. name)
+end
+
+-- Makes the change of changes.lua with that name in the global or player context.
+function helpers.change(context, name)
+    return callGlobal(context == 'player' and 'player.change' or 'change', name)
+end
+
 -- The states a menu script can bring the game into before a cell runs. The cell runs in the frame the setup returns.
 local states = {
     noGame = function()
@@ -67,17 +155,11 @@ local states = {
     running = startNewGame,
     failedLoad = function()
         startNewGame()
-        local dir, slot = save('probe failed load')
-        menu.loadGame(dir, slot)
-        menu.deleteGame(dir, slot)
-        coroutine.yield()
-        expectState(menu.STATE.NoGame, 'failed load')
-        frames(2)
+        failLoad()
     end,
     deadPlayer = function()
         startNewGame()
-        core.sendGlobalEvent('probeKillPlayer')
-        expectState(menu.STATE.Ended, 'killed player')
+        killPlayer()
     end,
     mainMenuOverGame = function()
         startNewGame()
@@ -132,7 +214,7 @@ local function runCells()
             print('PROBE_RESULT', cell.id, 'setup_failed', common.oneLine(err))
         else
             if cell.context == 'menu' then
-                common.runCell(cell, { context = 'menu' })
+                common.runCell(cell, helpers)
             else
                 runRemoteCell(index, cell)
             end
@@ -180,6 +262,9 @@ return {
         end,
         probeSurfaceDone = function()
             surfaceDone = true
+        end,
+        probeGlobalHelperDone = function(data)
+            globalResults[data.token] = data
         end,
     },
 }

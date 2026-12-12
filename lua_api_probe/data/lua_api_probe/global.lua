@@ -1,8 +1,76 @@
+local core = require('openmw.core')
 local types = require('openmw.types')
 local world = require('openmw.world')
+local changes = require('lua_api_probe.changes')
 local common = require('lua_api_probe.common')
+local snapshot = require('lua_api_probe.snapshot')
 
 local runner = nil
+local npc = nil
+
+local function frames(count)
+    for _ = 1, count do
+        coroutine.yield()
+    end
+end
+
+-- Helpers a menu cell calls with probe.global(name, data); each returns a value that can be sent in an event.
+local helpers = {
+    createSpell = function()
+        return world.createRecord(core.magic.spells.createRecordDraft({ name = 'Probe spell', cost = 1 })).id
+    end,
+    createEnchantment = function()
+        return world.createRecord(core.magic.enchantments.createRecordDraft({
+            type = core.magic.ENCHANTMENT_TYPE.CastOnce,
+            cost = 1,
+            charge = 100,
+        })).id
+    end,
+    snapshot = function()
+        return snapshot.global(world.players[1])
+    end,
+    -- An NPC made like the player, with a dagger, local.lua and a spell, and a chest, next to the player; once per
+    -- game.
+    spawnNpc = function()
+        if npc ~= nil and npc:isValid() then
+            return false
+        end
+        local util = require('openmw.util')
+        local player = world.players[1]
+        -- Not the player's record: an object of the record 'player' gets the player's scripts and Lua type.
+        local record = world.createRecord(types.NPC.createRecordDraft({
+            template = types.NPC.record(player),
+            name = 'Probe NPC',
+        }))
+        npc = world.createObject(record.id)
+        npc:teleport(player.cell, player.position + util.vector3(0, 150, 0))
+        world.createObject('basic_dagger1h'):moveInto(types.Actor.inventory(npc))
+        npc:addScript('lua_api_probe/local.lua')
+        local effect = core.magic.effects.records.fortifyhealth and 'fortifyhealth'
+        for _, effectRecord in pairs(core.magic.effects.records) do
+            effect = effect or effectRecord.id
+        end
+        local effects = {
+            { id = effect, range = core.magic.RANGE.Self, magnitudeMin = 5, magnitudeMax = 5, duration = 60 },
+        }
+        local spell = world.createRecord(core.magic.spells.createRecordDraft({
+            name = 'Probe spell',
+            cost = 1,
+            type = core.magic.SPELL_TYPE.Spell,
+            effects = effects,
+        }))
+        require('openmw.storage').globalSection('LuaApiProbe'):set('spell', spell.id)
+        world.createObject('Hub_Chest01'):teleport(player.cell, player.position + util.vector3(150, 0, 0))
+        return true
+    end,
+    change = function(name)
+        local change = changes.global[name]
+        if change == nil then
+            error('unknown global change ' .. tostring(name))
+        end
+        return change(world.players[1])
+    end,
+}
 
 local function finish(data)
     types.Player.sendMenuEvent(world.players[1], 'probeCellFinished', data)
@@ -31,11 +99,43 @@ return {
                 return
             end
             runner = coroutine.create(function()
-                common.runCell(cell, { context = 'global', player = world.players[1] })
+                common.runCell(cell, { context = 'global', player = world.players[1], frames = frames })
                 finish(data)
             end)
         end,
         probeCellFinished = finish,
+        probePlayerHelperDone = function(result)
+            types.Player.sendMenuEvent(world.players[1], 'probeGlobalHelperDone', result)
+        end,
+        probeGlobalHelper = function(data)
+            if data.name:sub(1, 7) == 'player.' then
+                world.players[1]:sendEvent('probePlayerHelper', data)
+                return
+            end
+            if data.name:sub(1, 4) == 'npc.' then
+                if npc == nil or not npc:isValid() then
+                    types.Player.sendMenuEvent(world.players[1], 'probeGlobalHelperDone', {
+                        token = data.token,
+                        error = 'no NPC: call spawnNpc first',
+                    })
+                    return
+                end
+                npc:sendEvent('probeNpcHelper', data)
+                return
+            end
+            local helper = helpers[data.name]
+            local ok, value = false, 'unknown global helper ' .. tostring(data.name)
+            if helper ~= nil then
+                ok, value = pcall(helper, data.data)
+            end
+            local result = { token = data.token }
+            if ok then
+                result.value = value
+            else
+                result.error = common.oneLine(value)
+            end
+            types.Player.sendMenuEvent(world.players[1], 'probeGlobalHelperDone', result)
+        end,
         probeKillPlayer = function()
             world.players[1]:sendEvent('probeKillPlayer')
         end,
