@@ -55,6 +55,25 @@ end
 
 M.oneLine = oneLine
 
+-- The first of the ids the content has, else the first record: the example-suite ids first, then Morrowind ones.
+local function recordId(recordType, ids)
+    local records = require('openmw.types')[recordType].records
+    for _, id in ipairs(ids) do
+        if records[id] ~= nil then
+            return id
+        end
+    end
+    return records[1].id
+end
+
+function M.weaponId()
+    return recordId('Weapon', { 'basic_dagger1h', 'iron dagger' })
+end
+
+function M.containerId()
+    return recordId('Container', { 'Hub_Chest01', 'chest_small_01' })
+end
+
 M.packages = {
     'openmw.ambient',
     'openmw.animation',

@@ -170,6 +170,13 @@ local states = {
         startNewGame()
         menu.newGame({ bypass = true })
     end,
+    -- A new game with character generation; content without it (example-suite) gives a running game.
+    chargen = function()
+        menu.newGame()
+        coroutine.yield()
+        expectState(menu.STATE.Running, 'new game with character generation')
+        frames(30)
+    end,
     loadRequested = function()
         startNewGame()
         local dir, slot = save('probe load')

@@ -52,7 +52,7 @@ local helpers = {
         }))
         npc = world.createObject(record.id)
         npc:teleport(player.cell, player.position + util.vector3(0, 150, 0))
-        world.createObject('basic_dagger1h'):moveInto(types.Actor.inventory(npc))
+        world.createObject(common.weaponId()):moveInto(types.Actor.inventory(npc))
         npc:addScript('lua_api_probe/local.lua')
         local effect = core.magic.effects.records.fortifyhealth and 'fortifyhealth'
         for _, effectRecord in pairs(core.magic.effects.records) do
@@ -68,7 +68,7 @@ local helpers = {
             effects = effects,
         }))
         require('openmw.storage').globalSection('LuaApiProbe'):set('spell', spell.id)
-        world.createObject('Hub_Chest01'):teleport(player.cell, player.position + util.vector3(150, 0, 0))
+        world.createObject(common.containerId()):teleport(player.cell, player.position + util.vector3(150, 0, 0))
         return true
     end,
     change = function(name)

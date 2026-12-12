@@ -1,5 +1,7 @@
 -- Named changes of the session that a menu cell can make in the global or player context: what a new game or a load
 -- should not keep.
+local common = require('lua_api_probe.common')
+
 local M = {}
 
 -- The spell global.lua creates with the NPC (spawnNpc).
@@ -96,7 +98,7 @@ M.global = {
     end,
     activateNewDagger = function(player, _, kept)
         local util = require('openmw.util')
-        local o = require('openmw.world').createObject('basic_dagger1h')
+        local o = require('openmw.world').createObject(common.weaponId())
         o:teleport(player.cell, player.position + util.vector3(0, 50, 0))
         kept.dagger = o
     end,
@@ -105,7 +107,7 @@ M.global = {
     end,
     daggerCount = function(player, _, kept)
         local types = require('openmw.types')
-        return string.format('inventory %d, kept %s', types.Actor.inventory(player):countOf('basic_dagger1h'),
+        return string.format('inventory %d, kept %s', types.Actor.inventory(player):countOf(common.weaponId()),
             kept.dagger and tostring(kept.dagger:isValid() and kept.dagger.count))
     end,
     removeNpcScript = function()
@@ -142,6 +144,43 @@ M.global = {
     end,
     onLoadResult = function(_, _, kept)
         return kept.onLoadResult
+    end,
+    -- Morrowind content: a filled soul gem used from the inventory.
+    useFilledSoulGem = function(player, _, kept)
+        local world = require('openmw.world')
+        local types = require('openmw.types')
+        local gem = world.createObject('Misc_SoulGem_Petty')
+        types.Item.itemData(gem).soul = 'mudcrab'
+        gem:moveInto(types.Actor.inventory(player))
+        kept.gem = gem
+        kept.useGem = true
+    end,
+    useKeptGem = function(player, _, kept)
+        require('openmw.core').sendGlobalEvent('UseItem', { object = kept.gem, actor = player })
+    end,
+    filledSoulGemInWorld = function(player)
+        local world = require('openmw.world')
+        local types = require('openmw.types')
+        local gem = world.createObject('Misc_SoulGem_Petty')
+        types.Item.itemData(gem).soul = 'mudcrab'
+        gem:teleport(player.cell, player.position + require('openmw.util').vector3(0, 60, 0))
+        return gem.recordId
+    end,
+    -- Morrowind content: setFactionRank of an NPC on its own faction.
+    factionRankOfNewNpc = function(player)
+        local world = require('openmw.world')
+        local types = require('openmw.types')
+        for _, record in ipairs(types.NPC.records) do
+            if record.primaryFaction ~= nil and record.primaryFaction ~= '' then
+                local npc = world.createObject(record.id)
+                npc:teleport(player.cell, player.position + require('openmw.util').vector3(0, 300, 0))
+                local before = types.NPC.getFactionRank(npc, record.primaryFaction)
+                local ok, err = pcall(types.NPC.setFactionRank, npc, record.primaryFaction, 1)
+                return string.format('%s in %s rank %s: %s', record.id, record.primaryFaction, tostring(before),
+                    ok and 'set' or tostring(err))
+            end
+        end
+        return 'no NPC with a faction'
     end,
     mwscriptGlobals = function(player)
         local variables = require('openmw.world').mwscript.getGlobalVariables(player)
@@ -236,6 +275,49 @@ M.player = {
             require('openmw.types').Actor.stats.dynamic.health(self).current = 40
         end
     end,
+    -- UI modes that need a target, opened on the probe NPC or a gem in the world.
+    serviceModesOnNpc = function()
+        local I = require('openmw.interfaces')
+        local npc
+        for _, actor in ipairs(require('openmw.nearby').actors) do
+            if actor.type.record(actor).name == 'Probe NPC' then
+                npc = actor
+            end
+        end
+        if npc == nil then
+            return 'no probe NPC'
+        end
+        local results = {}
+        for _, mode in ipairs({ 'Barter', 'Training', 'Travel', 'SpellBuying', 'SpellCreation', 'MerchantRepair',
+            'Companion', 'Container', 'Dialogue', 'Enchanting', 'Rest' }) do
+            local ok, err = pcall(I.UI.addMode, mode, { target = npc })
+            table.insert(results, mode .. (ok and '' or (': ' .. tostring(err))))
+        end
+        return table.concat(results, ', ')
+    end,
+    rechargeOnWorldGem = function()
+        local gem
+        for _, item in ipairs(require('openmw.nearby').items) do
+            if item.recordId == 'misc_soulgem_petty' then
+                gem = item
+            end
+        end
+        if gem == nil then
+            return 'no gem'
+        end
+        local ok, err = pcall(require('openmw.interfaces').UI.addMode, 'Recharge', { target = gem })
+        return ok and 'opened' or tostring(err)
+    end,
+    dialogueWithoutTarget = function()
+        local ok, err = pcall(require('openmw.interfaces').UI.setMode, 'Dialogue')
+        return ok and 'set' or tostring(err)
+    end,
+    uiModeStack = function()
+        return table.concat(require('openmw.ui')._getUiModeStack(), ' ')
+    end,
+    closeModes = function()
+        require('openmw.interfaces').UI.setMode()
+    end,
     removeSelectedSpell = function(self)
         local types = require('openmw.types')
         local id = firstSpell()
@@ -264,13 +346,13 @@ function M.globalCalls(player)
         table.insert(results, name .. (ok and '' or (': ' .. tostring(err))))
     end
     call('createObject', function()
-        world.createObject('basic_dagger1h'):teleport(player.cell, player.position + util.vector3(0, 60, 0))
+        world.createObject(common.weaponId()):teleport(player.cell, player.position + util.vector3(0, 60, 0))
     end)
     call('moveInto', function()
-        world.createObject('basic_dagger1h'):moveInto(types.Actor.inventory(player))
+        world.createObject(common.weaponId()):moveInto(types.Actor.inventory(player))
     end)
     call('remove', function()
-        local o = world.createObject('basic_dagger1h')
+        local o = world.createObject(common.weaponId())
         o:teleport(player.cell, player.position)
         o:remove()
     end)
@@ -375,7 +457,7 @@ M.npc = {
     end,
     equipDagger = function(self)
         local types = require('openmw.types')
-        local dagger = inventoryItem(self, 'basic_dagger1h')
+        local dagger = inventoryItem(self, common.weaponId())
         types.Actor.setEquipment(self, { [types.Actor.EQUIPMENT_SLOT.CarriedRight] = dagger })
     end,
     unequipAll = function(self)
@@ -490,7 +572,7 @@ M.npc = {
         require('openmw.types').NPC.setWerewolf(self, true)
     end,
     useDagger = function(self)
-        local dagger = inventoryItem(self, 'basic_dagger1h')
+        local dagger = inventoryItem(self, common.weaponId())
         require('openmw.core').sendGlobalEvent('UseItem', { object = dagger, actor = self })
     end,
 }

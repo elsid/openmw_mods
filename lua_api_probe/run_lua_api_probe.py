@@ -19,7 +19,16 @@ import click
 HERE = pathlib.Path(__file__).resolve().parent
 MOD_DATA = HERE / 'data'
 ERROR_LINE = re.compile(r'^\[\d\d:\d\d:\d\d\.\d{3} E\] ')
-STATES = ('noGame', 'failedLoad', 'running', 'deadPlayer', 'mainMenuOverGame', 'newGameRequested', 'loadRequested')
+STATES = (
+    'noGame',
+    'failedLoad',
+    'running',
+    'deadPlayer',
+    'mainMenuOverGame',
+    'newGameRequested',
+    'loadRequested',
+    'chargen',
+)
 STATES_WITHOUT_GAME = ('noGame', 'failedLoad')
 # The state at startup: a process can be in it only once, for its first cell.
 FIRST_ONLY_STATES = ('noGame',)

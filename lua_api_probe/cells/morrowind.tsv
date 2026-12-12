@@ -1,0 +1,11 @@
+# Cells that need Morrowind content (Morrowind.esm, Tribunal.esm, Bloodmoon.esm and the fallbacks of Morrowind.ini):
+# character generation, soul gems, NPCs with factions, service modes on an NPC. Also run menu_states.tsv and
+# ui_modes.tsv with --state chargen on that content.
+id	context	state	code
+menu.saveDuringChargen	menu	chargen	local menu = require('openmw.menu'); local ok, err = pcall(menu.saveGame, 'during chargen'); probe.frames(5); local dirs = {}; for dir, saves in pairs(menu.getAllSaves()) do local n = 0; for _ in pairs(saves) do n = n + 1 end; table.insert(dirs, '[' .. dir .. ']=' .. n) end; return ok, err, table.concat(dirs, ' ')
+menu.uiModeStackInChargen	menu	chargen	return table.concat(require('openmw.ui')._getUiModeStack(), ' ')
+global.soulGemQuestion	menu	running	local core = require('openmw.core'); local ui = require('openmw.ui'); probe.change('global', 'useFilledSoulGem'); probe.frames(3); probe.change('global', 'useKeptGem'); probe.frames(60); local paused = core.isWorldPaused(); local stack = table.concat(ui._getUiModeStack(), ' '); local t = core.getSimulationTime(); local r = core.getRealTime(); while core.getRealTime() - r < 1 do coroutine.yield() end; return paused, '[' .. stack .. ']', core.getSimulationTime() > t
+global.factionRankOfNewNpc	menu	running	return probe.change('global', 'factionRankOfNewNpc')
+player.serviceModesOnNpc	menu	running	probe.npc('crimeLevelOfNpc'); probe.frames(3); local r = probe.change('player', 'serviceModesOnNpc'); probe.frames(30); local stack = probe.change('player', 'uiModeStack'); probe.change('player', 'closeModes'); probe.frames(30); return r, stack, probe.change('player', 'uiModeStack')
+player.rechargeOnWorldGem	menu	running	probe.change('global', 'filledSoulGemInWorld'); probe.frames(5); local r = probe.change('player', 'rechargeOnWorldGem'); probe.frames(30); local stack = probe.change('player', 'uiModeStack'); probe.change('player', 'closeModes'); probe.frames(10); return r, stack
+player.dialogueWithoutTargetThenLoad	menu	running	local dir, slot = probe.save('before dialogue'); local r = probe.change('player', 'dialogueWithoutTarget'); probe.frames(30); local stack = probe.change('player', 'uiModeStack'); probe.loadSlot(dir, slot); probe.frames(30); return r, stack, probe.change('player', 'uiModeStack')

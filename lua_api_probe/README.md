@@ -22,6 +22,7 @@ comments. `context` is `menu`, `global`, `player` or `load`. `state` is one of:
 | `mainMenuOverGame` | a new game, then the UI mode stack set to `MainMenu` |
 | `newGameRequested` | a new game, then another one requested; the cell runs in the same frame |
 | `loadRequested` | a new game, a save, then its load requested; the cell runs in the same frame |
+| `chargen` | a new game with character generation, 30 frames later; with content that has none, a running game |
 
 or a comma-separated list of them, or `*` for all of them (for `global` and `player` cells, all states with a game).
 A `load` cell runs in `onContentFilesLoaded` of a load script, before the menu exists; its state must be `noGame`.
@@ -70,6 +71,12 @@ collected coroutines; `persistence.tsv` checks what a save and its load keep, wi
 `onSave`; `repeat.tsv` repeats calls thousands of times; `random.tsv` makes random calls with random arguments
 (`random.lua`). The sandbox has no `collectgarbage`: cells that need a collection make garbage until one is likely.
 
+These tables use example-suite ids. `morrowind.tsv` needs Morrowind content (`Morrowind.esm`, `Tribunal.esm`,
+`Bloodmoon.esm` and the fallbacks of `Morrowind.ini` in an `openmw.cfg` given with `--config`): character generation,
+soul gems, NPCs in factions, service modes on an NPC. `menu_states.tsv` and `ui_modes.tsv` also run with
+`--state chargen` on it. The dagger and the chest of `spawnNpc` and `changes.lua` use the example-suite ids when the content has them, else
+Morrowind ones, else the first weapon and container records.
+
 openmw runs with the Lua profiler on and a Lua memory limit of 256 MiB, as in OpenMW's integration tests.
 
 After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
@@ -108,6 +115,8 @@ such new lines. A summary of the crashes, hangs and differences from the baselin
   `OPENMW_DEBUGINFOD=OFF`, and the frames below the signal handler in its `openmw-crash.log` are recorded
   (`--no_crash_frames` skips that).
 - `--timeout` (default 60 seconds without output) is what counts as a hang.
+- `--user_file NAME=PATH` copies a file to `NAME` in the directory of each run (its user config and user data) before
+  openmw starts: a damaged `player_storage.bin` or `global_storage.bin`, a save under `saves/`. Repeatable.
 
 The surface:
 
