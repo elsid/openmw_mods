@@ -1,0 +1,7 @@
+# Global and local scripts: calls that change the world made inside onSave and
+# onLoad, and timers of every kind with zero delay set while the world is paused (#9396).
+id	context	state	code
+global.callsInOnSave	menu	running	probe.change('global', 'callsInOnSave'); probe.frames(2); local dir, slot = probe.save('calls in onSave'); probe.loadSlot(dir, slot); probe.frames(10); return 'loaded'
+global.callsInOnLoad	menu	running	probe.change('global', 'callsInOnLoad'); probe.frames(2); probe.load(); probe.frames(10); return probe.change('global', 'onLoadResult')
+global.timersWhilePaused	menu	running	probe.change('global', 'timersWhilePaused'); probe.frames(60); return probe.change('global', 'timersWhilePausedResult')
+npc.landQueriesOnSave	menu	running	probe.npc('landQueriesOnSave'); probe.frames(5); probe.save('land queries in a local onSave'); return 'saved'

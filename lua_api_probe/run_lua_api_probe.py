@@ -134,6 +134,7 @@ class Setup:
     frames: int
     output: pathlib.Path
     batch: int = 1
+    user_files: tuple = ()
 
 
 def write_run_config(run_dir, setup, mode, cells):
@@ -149,7 +150,12 @@ def write_run_config(run_dir, setup, mode, cells):
     width, _, height = setup.resolution.partition('x')
     (run_dir / 'settings.cfg').write_text(
         f'[Video]\nresolution x = {width}\nresolution y = {height}\nfullscreen = false\nframerate limit = 60\n'
+        '[Lua]\nlua profiler = true\nmemory limit = 268435456\n'
     )
+    for name, source in setup.user_files:
+        target = run_dir / 'userdata' / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
 
 
 def make_command(run_dir, setup):
@@ -504,6 +510,13 @@ def main():
     help='Frames to wait after each cell before the simulation time is watched for one second.',
 )
 @click.option(
+    '--user_file',
+    'user_files',
+    multiple=True,
+    help='NAME=PATH: copy PATH to NAME in the user data of each run before openmw starts, e.g. a damaged '
+    'player_storage.bin. Repeatable.',
+)
+@click.option(
     '--crash_frames/--no_crash_frames',
     default=True,
     show_default=True,
@@ -523,10 +536,14 @@ def cells(
     id_filter,
     batch,
     frames,
+    user_files,
     crash_frames,
 ):
     setup = make_setup(openmw_binary, data, content, configs, resolution, timeout, frames, output)
-    setup = dataclasses.replace(setup, batch=batch)
+    pairs = tuple(v.split('=', 1) for v in user_files)
+    if any(len(v) != 2 for v in pairs):
+        sys.exit('--user_file needs NAME=PATH')
+    setup = dataclasses.replace(setup, batch=batch, user_files=tuple((n, pathlib.Path(p).resolve()) for n, p in pairs))
     table = add_baselines(read_cells(cells_path, states, contexts, id_filter))
     if not table:
         sys.exit('no cells')

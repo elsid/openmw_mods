@@ -63,7 +63,14 @@ value of the wrong kind, a pair of calls in one frame, a handler that calls back
 `bad_handlers.lua` are custom scripts that return a userdata where a table is expected. `walks.tsv` runs random walks over
 the menu API (`walk.lua`): new games, saves, loads, loads of a save deleted in the same frame, deletions and the
 player's death, checked against a model of the menu state and the number of saves. `arguments.tsv` calls every package function of the
-surface with 26 classes of wrong values (`fuzz.lua`).
+surface with 26 classes of wrong values (`fuzz.lua`). `ui_modes.tsv` adds every UI mode over every other one;
+`handlers.tsv` makes calls inside `onSave` and `onLoad` and sets timers while the world is paused; `callbacks.tsv` makes
+callbacks raise errors, yield or change what they handle, reaches the Lua memory limit and uses values made in
+collected coroutines; `persistence.tsv` checks what a save and its load keep, with values of every kind returned from
+`onSave`; `repeat.tsv` repeats calls thousands of times; `random.tsv` makes random calls with random arguments
+(`random.lua`). The sandbox has no `collectgarbage`: cells that need a collection make garbage until one is likely.
+
+openmw runs with the Lua profiler on and a Lua memory limit of 256 MiB, as in OpenMW's integration tests.
 
 After each cell the menu script lets `--frames` frames pass, then records the menu state and whether the simulation
 time advances during one more second (`Running advancing`, `NoGame still`, ...). For each context and state

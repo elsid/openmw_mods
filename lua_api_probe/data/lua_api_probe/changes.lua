@@ -55,6 +55,94 @@ M.global = {
     teleportPlayer = function(player)
         player:teleport(player.cell, player.position + require('openmw.util').vector3(10, 0, 0))
     end,
+    -- Calls made inside onSave, and inside onLoad after the load (globalOnLoad).
+    callsInOnSave = function(_, hooks)
+        hooks.onSave = function()
+            M.globalCalls(require('openmw.world').players[1])
+        end
+    end,
+    callsInOnLoad = function(_, hooks)
+        hooks.onLoad = 'calls'
+    end,
+    -- Every timer kind with zero delay while the world is paused (#9396), counted by timersWhilePausedResult.
+    timersWhilePaused = function(_, _, kept)
+        local async = require('openmw.async')
+        local world = require('openmw.world')
+        kept.fired = {}
+        local function count(name)
+            return function()
+                kept.fired[name] = (kept.fired[name] or 0) + 1
+            end
+        end
+        world.pause('probe')
+        async:newUnsavableSimulationTimer(0, count('simulation'))
+        async:newUnsavableGameTimer(0, count('game'))
+        async:newUnsavableRealTimeTimer(0, count('real'))
+    end,
+    timersWhilePausedResult = function(_, _, kept)
+        local parts = {}
+        for name, n in pairs(kept.fired or {}) do
+            table.insert(parts, name .. '=' .. n)
+        end
+        table.sort(parts)
+        require('openmw.world').unpause('probe')
+        return table.concat(parts, ' ')
+    end,
+    -- A handler that removes the object being activated.
+    removeOnActivate = function(_, hooks)
+        hooks.onActivate = function(object)
+            object:remove()
+        end
+    end,
+    activateNewDagger = function(player, _, kept)
+        local util = require('openmw.util')
+        local o = require('openmw.world').createObject('basic_dagger1h')
+        o:teleport(player.cell, player.position + util.vector3(0, 50, 0))
+        kept.dagger = o
+    end,
+    activateKeptDagger = function(player, _, kept)
+        kept.dagger:activateBy(player)
+    end,
+    daggerCount = function(player, _, kept)
+        local types = require('openmw.types')
+        return string.format('inventory %d, kept %s', types.Actor.inventory(player):countOf('basic_dagger1h'),
+            kept.dagger and tostring(kept.dagger:isValid() and kept.dagger.count))
+    end,
+    removeNpcScript = function()
+        local world = require('openmw.world')
+        for _, actor in ipairs(world.activeActors) do
+            if actor:hasScript('lua_api_probe/local.lua') then
+                actor:removeScript('lua_api_probe/local.lua')
+            end
+        end
+    end,
+    -- A reference in a cell the player has not visited, changed, then read after a save and a load (#9475).
+    changeUnvisitedReference = function(player, _, kept)
+        for _, cell in ipairs(require('openmw.world').cells) do
+            if cell ~= player.cell then
+                for _, object in ipairs(cell:getAll()) do
+                    if object.count > 0 then
+                        object.enabled = false
+                        object:setScale(2)
+                        kept.unvisited = object
+                        return cell.name .. ' ' .. object.recordId
+                    end
+                end
+            end
+        end
+        return 'no object in another cell'
+    end,
+    readUnvisitedReference = function(_, _, kept)
+        local o = kept.unvisited
+        if o == nil then
+            return 'nothing kept'
+        end
+        return string.format('enabled %s, scale %s, valid %s', tostring(o.enabled), tostring(o.scale),
+            tostring(o:isValid()))
+    end,
+    onLoadResult = function(_, _, kept)
+        return kept.onLoadResult
+    end,
     mwscriptGlobals = function(player)
         local variables = require('openmw.world').mwscript.getGlobalVariables(player)
         for name in pairs(variables) do
@@ -156,6 +244,113 @@ M.player = {
         types.Actor.spells(self):remove(id)
     end,
 }
+
+-- What global.lua runs after a load when a change asked for it.
+M.globalOnLoad = {
+    calls = function(player)
+        M.globalCalls(player)
+    end,
+}
+
+-- Valid calls of the global context that change the world, for engine handlers that run inside a save or a load.
+function M.globalCalls(player)
+    local world = require('openmw.world')
+    local types = require('openmw.types')
+    local util = require('openmw.util')
+    local core = require('openmw.core')
+    local results = {}
+    local function call(name, f)
+        local ok, err = pcall(f)
+        table.insert(results, name .. (ok and '' or (': ' .. tostring(err))))
+    end
+    call('createObject', function()
+        world.createObject('basic_dagger1h'):teleport(player.cell, player.position + util.vector3(0, 60, 0))
+    end)
+    call('moveInto', function()
+        world.createObject('basic_dagger1h'):moveInto(types.Actor.inventory(player))
+    end)
+    call('remove', function()
+        local o = world.createObject('basic_dagger1h')
+        o:teleport(player.cell, player.position)
+        o:remove()
+    end)
+    call('teleportPlayer', function()
+        player:teleport(player.cell, player.position + util.vector3(5, 0, 0))
+    end)
+    call('pause', function()
+        world.pause('probe handler')
+        world.unpause('probe handler')
+    end)
+    call('timeScale', function()
+        world.setGameTimeScale(world.getGameTimeScale())
+    end)
+    call('createRecord', function()
+        world.createRecord(core.magic.spells.createRecordDraft({ name = 'Probe handler spell', cost = 1 }))
+    end)
+    call('events', function()
+        core.sendGlobalEvent('probeNothing', {})
+        player:sendEvent('probeNothing', {})
+    end)
+    call('landQueries', function()
+        for x = 100, 700 do
+            pcall(core.land.getHeightAt, util.vector3(0, 0, 0), string.format('Esm3ExteriorCell:%d:0', x))
+        end
+    end)
+    return table.concat(results, ', ')
+end
+
+-- Values an NPC script returns from onSave, by name.
+M.savedValues = {
+    nested = function()
+        return { a = { b = { c = { 1, 2, 3 } } }, d = 'x' }
+    end,
+    nan = function()
+        return { value = 0 / 0, inf = 1 / 0 }
+    end,
+    deep = function()
+        local root = {}
+        local node = root
+        for _ = 1, 300 do
+            node.child = {}
+            node = node.child
+        end
+        return root
+    end,
+    cyclic = function()
+        local t = {}
+        t.self = t
+        return t
+    end,
+    nearbyObject = function()
+        return { object = require('openmw.nearby').items[1] }
+    end,
+    vector = function()
+        return { v = require('openmw.util').vector3(1, 2, 3) }
+    end,
+    longString = function()
+        return { s = string.rep('x', 10 * 1024 * 1024) }
+    end,
+    callback = function()
+        return { f = require('openmw.async'):callback(function() end) }
+    end,
+}
+
+local function describe(value, depth)
+    depth = depth or 0
+    if type(value) ~= 'table' then
+        local text = tostring(value)
+        return #text > 40 and (text:sub(1, 40) .. '...(' .. #text .. ')') or text
+    end
+    if depth > 3 then
+        return '{...}'
+    end
+    local parts = {}
+    for k, v in pairs(value) do
+        table.insert(parts, tostring(k) .. '=' .. describe(v, depth + 1))
+    end
+    table.sort(parts)
+    return '{' .. table.concat(parts, ',') .. '}'
+end
 
 -- Actions on an NPC, run by its local script (local.lua) for subject cells. Each returns
 -- what it did or read.
@@ -267,6 +462,20 @@ M.npc = {
         end
         table.sort(names)
         return table.concat(names, ' ')
+    end,
+    saveValue = function(_, name, hooks)
+        local make = M.savedValues[name]
+        hooks.onSave = function()
+            return make()
+        end
+    end,
+    loadedValue = function(_, _, hooks)
+        return describe(hooks.loaded)
+    end,
+    timerThenScriptRemoved = function(self)
+        require('openmw.async'):newUnsavableSimulationTimer(0.2, function()
+            require('openmw.types').Actor.stats.dynamic.health(self).current = 10
+        end)
     end,
     landQueriesOnSave = function(_, _, hooks)
         hooks.onSave = function()

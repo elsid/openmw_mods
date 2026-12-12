@@ -11,8 +11,11 @@ return {
     engineHandlers = {
         onSave = function()
             if hooks.onSave ~= nil then
-                hooks.onSave()
+                return hooks.onSave()
             end
+        end,
+        onLoad = function(data)
+            hooks.loaded = data
         end,
     },
     eventHandlers = {

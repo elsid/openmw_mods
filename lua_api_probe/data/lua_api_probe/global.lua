@@ -7,6 +7,11 @@ local snapshot = require('lua_api_probe.snapshot')
 
 local runner = nil
 local npc = nil
+-- Values global cells and changes keep across a save and a load.
+local kept = {}
+
+-- Functions changes.global may set to run in engine handlers of this script.
+local hooks = {}
 
 local function frames(count)
     for _ = 1, count do
@@ -71,7 +76,7 @@ local helpers = {
         if change == nil then
             error('unknown global change ' .. tostring(name))
         end
-        return change(world.players[1])
+        return change(world.players[1], hooks, kept)
     end,
 }
 
@@ -81,6 +86,26 @@ end
 
 return {
     engineHandlers = {
+        onSave = function()
+            if hooks.onSave ~= nil then
+                pcall(hooks.onSave)
+            end
+            return { npc = npc, kept = kept, onLoad = hooks.onLoad }
+        end,
+        onLoad = function(data)
+            npc = data and data.npc
+            kept = data and data.kept or {}
+            local onLoad = data and data.onLoad and changes.globalOnLoad[data.onLoad]
+            if onLoad ~= nil then
+                local ok, err = pcall(onLoad, world.players[1], kept)
+                kept.onLoadResult = ok and 'ran' or tostring(err)
+            end
+        end,
+        onActivate = function(object, actor)
+            if hooks.onActivate ~= nil then
+                hooks.onActivate(object, actor)
+            end
+        end,
         onUpdate = function()
             if runner == nil then
                 return

@@ -133,11 +133,11 @@ function helpers.diff(before, after)
 end
 
 -- Runs the action of changes.npc with that name on an NPC next to the player, spawned on the first call in a game.
-function helpers.npc(name)
+function helpers.npc(name, data)
     if callGlobal('spawnNpc') then
         frames(5)
     end
-    return callGlobal('npc.' .. name)
+    return callGlobal('npc.' .. name, data)
 end
 
 -- Makes the change of changes.lua with that name in the global or player context.

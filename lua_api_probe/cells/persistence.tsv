@@ -1,0 +1,37 @@
+# A change, a save and its load, then the snapshot compared with the one before the
+# save (a difference is a value not saved); a reference in a cell the player has not visited (#9475); values of
+# every kind returned from an NPC script's onSave and what its onLoad got. menu.storageSections reads the
+# storage at startup; run it with --user_file player_storage.bin=<damaged file> for damaged storage (#9324).
+id	context	state	code
+noChange	menu	running	local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.pause	menu	running	probe.change('global', 'pause'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.gameTimeScale	menu	running	probe.change('global', 'gameTimeScale'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.simulationTimeScale	menu	running	probe.change('global', 'simulationTimeScale'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.controlSwitches	menu	running	probe.change('global', 'controlSwitches'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.teleporting	menu	running	probe.change('global', 'teleporting'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.crimeLevel	menu	running	probe.change('global', 'crimeLevel'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.weatherRecords	menu	running	probe.change('global', 'weatherRecords'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.changeWeather	menu	running	probe.change('global', 'changeWeather'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.mwscriptGlobals	menu	running	probe.change('global', 'mwscriptGlobals'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.cameraMode	menu	running	probe.change('player', 'cameraMode'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.cameraSettings	menu	running	probe.change('player', 'cameraSettings'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.godMode	menu	running	probe.change('player', 'godMode'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.ai	menu	running	probe.change('player', 'ai'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.collision	menu	running	probe.change('player', 'collision'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.mwscript	menu	running	probe.change('player', 'mwscript'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.hud	menu	running	probe.change('player', 'hud'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.uiMode	menu	running	probe.change('player', 'uiMode'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.consoleMode	menu	running	probe.change('player', 'consoleMode'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.cursor	menu	running	probe.change('player', 'cursor'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.inputControlSwitches	menu	running	probe.change('player', 'inputControlSwitches'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+player.animationQueue	menu	running	probe.change('player', 'animationQueue'); probe.frames(2); local before = probe.snapshot(); probe.load(); return probe.diff(before, probe.snapshot())
+global.unvisitedReference	menu	running	local where = probe.change('global', 'changeUnvisitedReference'); probe.frames(5); local before = probe.change('global', 'readUnvisitedReference'); probe.load(); return where, before, probe.change('global', 'readUnvisitedReference')
+npc.onSave.nested	menu	running	probe.npc('saveValue', 'nested'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.nan	menu	running	probe.npc('saveValue', 'nan'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.deep	menu	running	probe.npc('saveValue', 'deep'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.cyclic	menu	running	probe.npc('saveValue', 'cyclic'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.nearbyObject	menu	running	probe.npc('saveValue', 'nearbyObject'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.vector	menu	running	probe.npc('saveValue', 'vector'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.longString	menu	running	probe.npc('saveValue', 'longString'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+npc.onSave.callback	menu	running	probe.npc('saveValue', 'callback'); probe.frames(2); probe.load(); probe.frames(5); return probe.npc('loadedValue')
+menu.storageSections	menu	noGame	local n = 0; for _ in pairs(require('openmw.storage').allPlayerSections()) do n = n + 1 end; return n
