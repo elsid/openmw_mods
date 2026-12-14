@@ -26,6 +26,17 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`stale_record_crash`](stale_record_crash) | crash reproducer: a record kept by a menu script across games |
 | [`failed_load_pause`](failed_load_pause) | reproducer: a new game after a failed load stays paused |
 | [`load_while_teleporting_crash`](load_while_teleporting_crash) | crash reproducer: loading a game while teleporting |
+| [`new_game_during_chargen_crash`](new_game_during_chargen_crash) | crash reproducer: a new game during character generation |
+| [`weather_record_crash`](weather_record_crash) | crash reproducer: a weather record kept by a menu script across games |
+| [`active_spells_pairs_crash`](active_spells_pairs_crash) | crash reproducer: `pairs` over active spells in a coroutine |
+| [`ui_events_userdata_crash`](ui_events_userdata_crash) | crash reproducer: a userdata as `events` of a UI layout |
+| [`set_cursor_record_crash`](set_cursor_record_crash) | crash reproducer: `ui.setCursor` with a record |
+| [`settings_page_coroutine_crash`](settings_page_coroutine_crash) | crash reproducer: a settings page registered in a coroutine |
+| [`instruction_limit_hang`](instruction_limit_hang) | hang reproducer: an endless loop with the Lua instruction limit |
+| [`simulation_time_scale_hang`](simulation_time_scale_hang) | hang reproducer: a huge simulation time scale |
+| [`death_question_flag`](death_question_flag) | reproducer: a new game over the death question |
+| [`stat_write_wrong_type`](stat_write_wrong_type) | reproducer: a stat write of a wrong type loses later writes |
+| [`spell_remove_selected`](spell_remove_selected) | reproducer: `spells:remove` of the selected spell |
 | [`vfs_asan_error`](vfs_asan_error) | AddressSanitizer error reproducer: `openmw.vfs` |
 | [`vfs_crash`](vfs_crash) | crash reproducer: `openmw.vfs` |
 | [`test_cells`](test_cells) | test: load every interior cell |
