@@ -1,0 +1,20 @@
+uniform_vec4 uValues {
+    size = 176;
+}
+
+fragment main {
+    omw_In vec2 omw_TexCoord;
+
+    void main()
+    {
+        vec4 scene = omw_GetLastShader(omw_TexCoord);
+        omw_FragColor = vec4(scene.rgb + uValues[0].rgb * 0.0, scene.a);
+    }
+}
+
+technique {
+    description = "Uses an array uniform that a Lua script sets every frame";
+    passes = main;
+    version = "1.0";
+    author = "openmw_mods";
+}
