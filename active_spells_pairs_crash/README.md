@@ -3,9 +3,12 @@
 Starts a new game; the player script gets the iterator of `pairs(types.Actor.activeSpells(self))` from a coroutine,
 makes enough garbage for a collection to free the finished coroutine while the iterator is still referenced, and
 calls the iterator. Then starts another new game, whose full garbage collection runs the iterator's finalizer: it
-releases references on the freed coroutine (`luaL_unref` <- the `__pairs` lambda in `magicbindings.cpp`). Crashes with
-SIGSEGV on an AddressSanitizer build; without it the crash is not certain. `activeEffects` behaves the same. When the
-coroutine and the iterator die in the same collection nothing happens. Needs game content that can start a new game.
+releases references on the freed coroutine (`luaL_unref` <- the `__pairs` lambda in `magicbindings.cpp`). On an
+AddressSanitizer build with the Lua profiler on (`[Lua] lua profiler = true` in `settings.cfg`, which allocates Lua
+objects with `malloc`) AddressSanitizer reports a `heap-use-after-free` with the stacks of the use, the free and the
+allocation; without the profiler a SIGSEGV with no usable stack; without AddressSanitizer the crash is not certain.
+`activeEffects` behaves the same. When the coroutine and the iterator die in the same collection nothing happens.
+Needs game content that can start a new game.
 
 ```bash
 openmw --data active_spells_pairs_crash/data --content active_spells_pairs_crash.omwscripts
