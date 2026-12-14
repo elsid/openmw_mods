@@ -38,6 +38,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`death_question_flag`](death_question_flag) | reproducer: a new game over the death question |
 | [`stat_write_wrong_type`](stat_write_wrong_type) | reproducer: a stat write of a wrong type loses later writes |
 | [`spell_remove_selected`](spell_remove_selected) | reproducer: `spells:remove` of the selected spell |
+| [`teleport_inactive_cell_mwscript`](teleport_inactive_cell_mwscript) | reproducer: the mwscript of an object teleported into an inactive cell runs |
 | [`vfs_asan_error`](vfs_asan_error) | AddressSanitizer error reproducer: `openmw.vfs` |
 | [`vfs_crash`](vfs_crash) | crash reproducer: `openmw.vfs` |
 | [`test_cells`](test_cells) | test: load every interior cell |
