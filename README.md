@@ -32,6 +32,7 @@ scripts and configuration files, is not loaded by OpenMW.
 | [`ui_events_userdata_crash`](ui_events_userdata_crash) | crash reproducer: a userdata as `events` of a UI layout |
 | [`set_cursor_record_crash`](set_cursor_record_crash) | crash reproducer: `ui.setCursor` with a record |
 | [`settings_page_coroutine_crash`](settings_page_coroutine_crash) | crash reproducer: a settings page registered in a coroutine |
+| [`settings_page_record_element_crash`](settings_page_record_element_crash) | crash reproducer: a settings page with a record as its element |
 | [`instruction_limit_hang`](instruction_limit_hang) | hang reproducer: an endless loop with the Lua instruction limit |
 | [`simulation_time_scale_hang`](simulation_time_scale_hang) | hang reproducer: a huge simulation time scale |
 | [`death_question_flag`](death_question_flag) | reproducer: a new game over the death question |
