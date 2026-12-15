@@ -1,6 +1,6 @@
 local menu = require('openmw.menu')
 
-local expectedError = "menu.saveGame can't be used without a game"
+local expectedError = 'menu.saveGame can only be used in a running game'
 local done = false
 
 return {
